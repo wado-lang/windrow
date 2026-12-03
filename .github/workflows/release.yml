@@ -1,0 +1,105 @@
+name: Release
+
+on:
+  push:
+    tags:
+      - 'v*'
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          # `asset_id` is `$(uname -s | tr A-Z a-z)-$(uname -m)` on the host, so
+          # an install script needs no table of names.
+          - { os: ubuntu-latest, asset_id: linux-x86_64, ext: '', archive: tar.gz }
+          - { os: ubuntu-24.04-arm, asset_id: linux-aarch64, ext: '', archive: tar.gz }
+          - { os: macos-latest, asset_id: darwin-arm64, ext: '', archive: tar.gz }
+          - { os: windows-latest, asset_id: windows-x86_64, ext: '.exe', archive: zip }
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v7
+      - uses: wado-lang/setup-wado@v0.0.1
+        with:
+          wado-version-file: wado.toml
+
+      - name: Build the executable
+        shell: bash
+        run: |
+          name="windrow-${{ matrix.asset_id }}"
+          mkdir -p "dist/$name"
+          wado build -O2 --exe "dist/$name/windrow${{ matrix.ext }}"
+          cp LICENSE README.md "dist/$name/"
+          echo "STAGE_NAME=$name" >> "$GITHUB_ENV"
+
+      # A copy outside the work tree is walked, so no `git` is needed, and an
+      # empty environment shows the executable needs nothing from the runner's.
+      # Windows' own libraries read `SystemRoot`, so it keeps the runner's.
+      - name: The executable runs with nothing else installed
+        shell: bash
+        run: |
+          exe="$PWD/dist/$STAGE_NAME/windrow${{ matrix.ext }}"
+          cp -r src "$RUNNER_TEMP/sample"
+          cd "$RUNNER_TEMP"
+          if [ -z "${{ matrix.ext }}" ]; then env -i "$exe" --min-tokens 20 sample; else "$exe" --min-tokens 20 sample; fi
+
+      - name: Archive (tar.gz)
+        if: matrix.archive == 'tar.gz'
+        shell: bash
+        run: tar -C dist -czf "dist/$STAGE_NAME.tar.gz" "$STAGE_NAME"
+
+      - name: Archive (zip)
+        if: matrix.archive == 'zip'
+        shell: pwsh
+        run: Compress-Archive -Path "dist/$env:STAGE_NAME" -DestinationPath "dist/$env:STAGE_NAME.zip"
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: dist-${{ matrix.asset_id }}
+          path: dist/windrow-*.${{ matrix.archive }}
+          if-no-files-found: error
+          retention-days: 7
+
+  release:
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: write     # to create the GitHub Release
+      id-token: write     # to mint the provenance signing certificate
+      attestations: write # to record the build provenance attestation
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          path: dist
+          pattern: dist-*
+          merge-multiple: true
+
+      - name: Compute SHA256SUMS
+        run: |
+          cd dist
+          sha256sum windrow-* > SHA256SUMS.txt
+          cat SHA256SUMS.txt
+
+      # `gh attestation verify --repo wado-lang/windrow <file>` checks a download.
+      - uses: actions/attest@v4
+        with:
+          subject-path: |
+            dist/windrow-*.tar.gz
+            dist/windrow-*.zip
+
+      - uses: softprops/action-gh-release@v3.0.4
+        with:
+          tag_name: ${{ github.ref_name }}
+          name: ${{ github.ref_name }}
+          generate_release_notes: true
+          fail_on_unmatched_files: true
+          files: |
+            dist/windrow-*.tar.gz
+            dist/windrow-*.zip
+            dist/SHA256SUMS.txt
