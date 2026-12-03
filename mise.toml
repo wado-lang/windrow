@@ -1,0 +1,10 @@
+[tools]
+"github:wado-lang/wado" = "0.0.43"
+
+[tasks.test]
+description = "Test Windrow"
+run = "wado test"
+
+[tasks.format]
+description = "Format the Wado and Markdown files"
+run = "wado format -w ."

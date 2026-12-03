@@ -1,0 +1,27 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+      - uses: wado-lang/setup-wado@v0.0.1
+        id: wado
+        with:
+          wado-version-file: wado.toml
+      - uses: actions/cache@v6
+        with:
+          path: ~/.cache/wado
+          key: wado-${{ runner.os }}-${{ runner.arch }}-${{ steps.wado.outputs.wado-version }}-${{ hashFiles('wado.lock') }}
+          restore-keys: wado-${{ runner.os }}-${{ runner.arch }}-${{ steps.wado.outputs.wado-version }}-
+      - run: wado format --check .
+      - run: wado test
