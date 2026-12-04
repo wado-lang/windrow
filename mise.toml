@@ -1,5 +1,8 @@
 [tools]
-"github:wado-lang/wado" = "0.0.44"
+"github:wado-lang/wado" = "latest"
+
+[settings]
+lockfile = true
 
 [tasks.test]
 description = "Test Windrow"
