@@ -33,7 +33,7 @@ jobs:
         run: |
           name="windrow-${{ matrix.asset_id }}"
           mkdir -p "dist/$name"
-          wado build -O2 --exe "dist/$name/windrow${{ matrix.ext }}"
+          wado exe -O2 -o "dist/$name/windrow${{ matrix.ext }}"
           cp LICENSE README.md "dist/$name/"
           echo "STAGE_NAME=$name" >> "$GITHUB_ENV"
 
