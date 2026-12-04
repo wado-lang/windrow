@@ -10,8 +10,10 @@ permissions:
 concurrency:
   group: tagpr
   # Only the run for the release PR's merge commit tags it: a later push's
-  # run looks at its own commit, so a cancelled one would never be released.
+  # run looks at its own commit. So every run must finish, in order, with no
+  # run cancelled or a pending one replaced by the next.
   cancel-in-progress: false
+  queue: max
 
 jobs:
   tagpr:
