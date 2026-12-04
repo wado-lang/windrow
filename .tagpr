@@ -4,8 +4,8 @@
 #      open, with the version in wado.toml and CHANGELOG.md updated from the
 #      PRs merged since the last tag.
 #   2. Merging that PR makes tagpr push tag v<next>.
-#   3. release.yml runs on the tag and, once every build has succeeded,
-#      publishes the Release with the executables.
+#   3. release.yml runs on the tag and publishes the Release with the
+#      executables.
 #
 # Default bump is patch; label the release PR tagpr:minor or tagpr:major.
 
