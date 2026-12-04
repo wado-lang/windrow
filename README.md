@@ -30,8 +30,10 @@ metavariable, `$x`.
 windrow [--min-tokens N] [--similarity S] [--names] [--diff] [--cache DIR] <path>…
 ```
 
-From a checkout of this repository, `wado run -O2 src/main.wado -- …` runs the
-same.
+Each [release](https://github.com/wado-lang/windrow/releases) carries
+`windrow` as one executable for Linux (x86_64, aarch64), macOS (arm64) and
+Windows (x86_64), which needs nothing else installed. From a checkout of this
+repository, `wado run -O2 src/main.wado -- …` runs the same.
 
 A path is a `.rs`, `.wado` or `.dart` file, or a directory searched for them. In a Git
 work tree, a directory holds the files Git lists, tracked or not but never

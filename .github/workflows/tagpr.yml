@@ -1,0 +1,43 @@
+name: tagpr
+
+on:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: tagpr
+  # Only the run for the release PR's merge commit tags it: a later push's
+  # run looks at its own commit. So every run must finish, in order, with no
+  # run cancelled or a pending one replaced by the next.
+  cancel-in-progress: false
+  queue: max
+
+jobs:
+  tagpr:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      # A GitHub App token, not GITHUB_TOKEN: what GITHUB_TOKEN pushes or opens
+      # starts no workflow, and the tag must start release.yml and the release
+      # PR must run CI.
+      - name: Generate GitHub App token
+        id: app-token
+        uses: actions/create-github-app-token@v3
+        with:
+          client-id: "${{ secrets.GH_APP_ID }}"
+          private-key: "${{ secrets.GH_APP_PRIVATE_KEY }}"
+          permission-contents: write
+          permission-pull-requests: write
+
+      - uses: actions/checkout@v7
+        with:
+          # tagpr needs the full history to compute the changelog.
+          fetch-depth: 0
+          persist-credentials: false
+
+      - uses: Songmu/tagpr@v1.22.0
+        env:
+          GITHUB_TOKEN: "${{ steps.app-token.outputs.token }}"

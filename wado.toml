@@ -6,17 +6,18 @@ description = "Windrow — finds code that repeats one shape, read off a Gale gr
 repository = "https://github.com/wado-lang/windrow"
 license = "MIT"
 authors = ["FUJI Goro <g.psy.va@gmail.com>"]
-wado-version = ">=0.0.43"
+# The first release whose `wado exe` needs nothing else installed.
+wado-version = ">=0.0.44"
 lib = "src/lib.wado"
 
 [world]
 "wasi:cli/command" = "src/main.wado"
 
 [dependencies]
-"wado-lang:gale" = { git = "https://github.com/wado-lang/wado.git", ref = "52960897125", directory = "package-gale" }
-"wado-lang:gale-rust" = { git = "https://github.com/wado-lang/wado.git", ref = "52960897125", directory = "package-gale-rust" }
-"wado-lang:gale-dart" = { git = "https://github.com/wado-lang/wado.git", ref = "52960897125", directory = "package-gale-dart" }
-"wado-lang:wado" = { git = "https://github.com/wado-lang/wado.git", ref = "52960897125", directory = "package-wado" }
+"wado-lang:gale" = { git = "https://github.com/wado-lang/wado.git", version = "^0.0.44", directory = "package-gale" }
+"wado-lang:gale-rust" = { git = "https://github.com/wado-lang/wado.git", version = "^0.0.44", directory = "package-gale-rust" }
+"wado-lang:gale-dart" = { git = "https://github.com/wado-lang/wado.git", version = "^0.0.44", directory = "package-gale-dart" }
+"wado-lang:wado" = { git = "https://github.com/wado-lang/wado.git", version = "^0.0.44", directory = "package-wado" }
 
 [test]
 # `build/` holds Kiln intermediates; not source.

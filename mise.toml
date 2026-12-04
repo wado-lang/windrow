@@ -1,10 +1,13 @@
 [tools]
-"github:wado-lang/wado" = "0.0.43"
+"github:wado-lang/wado" = "latest"
+
+[settings]
+lockfile = true
 
 [tasks.test]
 description = "Test Windrow"
 run = "wado test"
 
 [tasks.format]
-description = "Format the Wado and Markdown files"
+description = "Format the Wado files"
 run = "wado format -w ."
