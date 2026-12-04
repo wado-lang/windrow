@@ -9,8 +9,8 @@ permissions:
 
 concurrency:
   group: tagpr
-  # Cancelled between pushing the tag and finishing, a run would leave the
-  # release PR stale with no later run to refresh it.
+  # Only the run for the release PR's merge commit tags it: a later push's
+  # run looks at its own commit, so a cancelled one would never be released.
   cancel-in-progress: false
 
 jobs:
@@ -18,8 +18,9 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
-      # A GitHub App token, not GITHUB_TOKEN: the tag it pushes must start
-      # release.yml, and CI must run on the release PR without approval.
+      # A GitHub App token, not GITHUB_TOKEN: what GITHUB_TOKEN pushes or opens
+      # starts no workflow, and the tag must start release.yml and the release
+      # PR must run CI.
       - name: Generate GitHub App token
         id: app-token
         uses: actions/create-github-app-token@v3
