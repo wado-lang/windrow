@@ -1,5 +1,6 @@
 [tools]
-"github:wado-lang/wado" = "latest"
+# wado.toml pins the release this needs, so mise's cooldown would only hold it back.
+"github:wado-lang/wado" = { version = "latest", minimum_release_age = "0s" }
 
 [settings]
 lockfile = true
