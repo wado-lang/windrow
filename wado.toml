@@ -1,7 +1,7 @@
 [package]
 name = "windrow"
 namespace = "wado-lang"
-version = "0.1.0"
+version = "0.1.1"
 description = "Windrow — finds code that repeats one shape, read off a Gale grammar's tree"
 repository = "https://github.com/wado-lang/windrow"
 license = "MIT"
