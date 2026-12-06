@@ -3,48 +3,48 @@
 lockfile_version = 4
 
 [[tools."github:wado-lang/wado"]]
-version = "0.0.47"
+version = "0.0.48"
 backend = "github:wado-lang/wado"
 specifiers = ["latest"]
 
 [tools."github:wado-lang/wado"."platforms.linux-arm64"]
-checksum = "sha256:5975650920915d9e3d5ef3344599e4e6e714a93415a4f713363c03d7631924b8"
-url = "https://github.com/wado-lang/wado/releases/download/v0.0.47/wado-linux-aarch64.tar.gz"
-url_api = "https://api.github.com/repos/wado-lang/wado/releases/assets/839606164"
+checksum = "sha256:6b624da91420379cb5ace68dd8160f898aaf953ae7285e0e5fd9cb6c7386bf2e"
+url = "https://github.com/wado-lang/wado/releases/download/v0.0.48/wado-linux-aarch64.tar.gz"
+url_api = "https://api.github.com/repos/wado-lang/wado/releases/assets/841200689"
 provenance = "github-attestations"
 
 [tools."github:wado-lang/wado"."platforms.linux-arm64-musl"]
-checksum = "sha256:5975650920915d9e3d5ef3344599e4e6e714a93415a4f713363c03d7631924b8"
-url = "https://github.com/wado-lang/wado/releases/download/v0.0.47/wado-linux-aarch64.tar.gz"
-url_api = "https://api.github.com/repos/wado-lang/wado/releases/assets/839606164"
+checksum = "sha256:6b624da91420379cb5ace68dd8160f898aaf953ae7285e0e5fd9cb6c7386bf2e"
+url = "https://github.com/wado-lang/wado/releases/download/v0.0.48/wado-linux-aarch64.tar.gz"
+url_api = "https://api.github.com/repos/wado-lang/wado/releases/assets/841200689"
 provenance = "github-attestations"
 
 [tools."github:wado-lang/wado"."platforms.linux-x64"]
-checksum = "sha256:734bcf32e8eae33540b4b68466583a7beb16227be4dc83eb2c0bfc779ae0bd5f"
-url = "https://github.com/wado-lang/wado/releases/download/v0.0.47/wado-linux-x86_64.tar.gz"
-url_api = "https://api.github.com/repos/wado-lang/wado/releases/assets/839606162"
+checksum = "sha256:dd206637b1f3d2ba87d9efdd9930bd963f95331c7aef35a128a26f505d3eb060"
+url = "https://github.com/wado-lang/wado/releases/download/v0.0.48/wado-linux-x86_64.tar.gz"
+url_api = "https://api.github.com/repos/wado-lang/wado/releases/assets/841200686"
 provenance = "github-attestations"
 
 [tools."github:wado-lang/wado"."platforms.linux-x64-musl"]
-checksum = "sha256:734bcf32e8eae33540b4b68466583a7beb16227be4dc83eb2c0bfc779ae0bd5f"
-url = "https://github.com/wado-lang/wado/releases/download/v0.0.47/wado-linux-x86_64.tar.gz"
-url_api = "https://api.github.com/repos/wado-lang/wado/releases/assets/839606162"
+checksum = "sha256:dd206637b1f3d2ba87d9efdd9930bd963f95331c7aef35a128a26f505d3eb060"
+url = "https://github.com/wado-lang/wado/releases/download/v0.0.48/wado-linux-x86_64.tar.gz"
+url_api = "https://api.github.com/repos/wado-lang/wado/releases/assets/841200686"
 provenance = "github-attestations"
 
 [tools."github:wado-lang/wado"."platforms.macos-arm64"]
-checksum = "sha256:2334416b496b77d1557c4dc9ce11e2ca41c6588239f56fe2b7d73c24a58b386a"
-url = "https://github.com/wado-lang/wado/releases/download/v0.0.47/wado-darwin-arm64.tar.gz"
-url_api = "https://api.github.com/repos/wado-lang/wado/releases/assets/839606163"
+checksum = "sha256:a852a9bcefc79dbb242dd8c02de2b910e7b583dc0bcc9ba618677d05092f4b7b"
+url = "https://github.com/wado-lang/wado/releases/download/v0.0.48/wado-darwin-arm64.tar.gz"
+url_api = "https://api.github.com/repos/wado-lang/wado/releases/assets/841200703"
 provenance = "github-attestations"
 
 [tools."github:wado-lang/wado"."platforms.macos-x64"]
-checksum = "sha256:867f1c34561f54fe935100167b15b52256bd05e310bfee63776ba18b4e4d8988"
-url = "https://github.com/wado-lang/wado/releases/download/v0.0.47/wado-playground-web.tar.gz"
-url_api = "https://api.github.com/repos/wado-lang/wado/releases/assets/839606161"
+checksum = "sha256:1dfb96c29b66ff2d41e3d62d3f6cbc84bf7c373a47f935ba2f21c09b37ae2fda"
+url = "https://github.com/wado-lang/wado/releases/download/v0.0.48/wado-playground-web.tar.gz"
+url_api = "https://api.github.com/repos/wado-lang/wado/releases/assets/841200700"
 provenance = "github-attestations"
 
 [tools."github:wado-lang/wado"."platforms.windows-x64"]
-checksum = "sha256:078bb19496b0223c54d747cc58d8c84e0765a034a35bcb92578d11db32aa7a16"
-url = "https://github.com/wado-lang/wado/releases/download/v0.0.47/wado-windows-x86_64.zip"
-url_api = "https://api.github.com/repos/wado-lang/wado/releases/assets/839606167"
+checksum = "sha256:f9513ba8c8ddb217b2feb097e80977185e37a0a5fd57f337fc1240f95916014a"
+url = "https://github.com/wado-lang/wado/releases/download/v0.0.48/wado-windows-x86_64.zip"
+url_api = "https://api.github.com/repos/wado-lang/wado/releases/assets/841200699"
 provenance = "github-attestations"
