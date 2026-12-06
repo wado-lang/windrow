@@ -11,4 +11,4 @@ run = "wado test"
 
 [tasks.format]
 description = "Format the Wado files"
-run = "wado format -w ."
+run = "wado format --apply ."
