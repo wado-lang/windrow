@@ -8,7 +8,8 @@
 //! run over a copy of the files in `target/windrow-recall/`. Run it from the
 //! repository root.
 
-use { read_source, find_similar, old_ranges, LANGUAGES, Tree, Group, Measure } from "../src/lib.wado";
+use { read_source, find_similar, LANGUAGES, Tree, Group, Measure } from "../src/lib.wado";
+use { old_ranges } from "wado-lang:unidiff";
 use { parse } from "core:args";
 use { Deserialize } from "core:serde";
 use { detect, Detector, Span } from "./external.wado";
