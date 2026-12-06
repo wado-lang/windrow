@@ -6,19 +6,19 @@ description = "Windrow — finds code that repeats one shape, read off a Gale gr
 repository = "https://github.com/wado-lang/windrow"
 license = "MIT"
 authors = ["FUJI Goro <g.psy.va@gmail.com>"]
-# The first release that resolves a git dependency cached on another drive, as
-# on a Windows runner, whose checkout is on D: and whose cache is on C:.
-wado-version = ">=0.0.46"
+# The first release that runs a Kiln generator on Windows, where a canonical
+# path carries the verbatim `\\?\` prefix.
+wado-version = ">=0.0.47"
 lib = "src/lib.wado"
 
 [world]
 "wasi:cli/command" = "src/main.wado"
 
 [dependencies]
-"wado-lang:gale" = { git = "https://github.com/wado-lang/wado.git", version = "^0.0.46", directory = "package-gale" }
-"wado-lang:gale-rust" = { git = "https://github.com/wado-lang/wado.git", version = "^0.0.46", directory = "package-gale-rust" }
-"wado-lang:gale-dart" = { git = "https://github.com/wado-lang/wado.git", version = "^0.0.46", directory = "package-gale-dart" }
-"wado-lang:wado" = { git = "https://github.com/wado-lang/wado.git", version = "^0.0.46", directory = "package-wado" }
+"wado-lang:gale" = { git = "https://github.com/wado-lang/wado.git", version = "^0.0.47", directory = "package-gale" }
+"wado-lang:gale-rust" = { git = "https://github.com/wado-lang/wado.git", version = "^0.0.47", directory = "package-gale-rust" }
+"wado-lang:gale-dart" = { git = "https://github.com/wado-lang/wado.git", version = "^0.0.47", directory = "package-gale-dart" }
+"wado-lang:wado" = { git = "https://github.com/wado-lang/wado.git", version = "^0.0.47", directory = "package-wado" }
 
 [test]
 # `build/` holds Kiln intermediates; not source.
