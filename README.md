@@ -66,10 +66,8 @@ reaches, and counts the lines added under a header with no `b/` path, as
 files whose content it has not seen. An edit, an option or a grammar change
 never reads a stale entry, and scans sharing a directory may run at once. Each
 scan removes the entries it did not use until the entries hold at most 256 MB.
-An entry it used stays, even past that.
-Over the Wado repository, a scan with nothing changed reads 9 times faster than
-one without the cache. [The design](./docs/design.md#the-cache) has the
-details and the figures.
+An entry it used stays, even past that. [The design](./docs/design.md#the-cache)
+has the details and how much faster a scan reads.
 
 ### Names
 
@@ -86,9 +84,9 @@ A path is a `.rs`, `.wado` or `.dart` file, or a directory searched for them.
 - In a Git work tree, a directory holds the files Git lists, tracked or not but
   never ignored, and none in a submodule: the code that is the repository's
   own to fold.
-- Elsewhere a directory is walked, and so is one under which Git lists no file
-  (an ignored directory, or a submodule), skipping one named `target` or `build`, or
-  one whose name starts with `.`.
+- Elsewhere, or where Git lists no file under it (an ignored directory, or a
+  submodule), a directory is walked. The walk skips a directory named `target`
+  or `build`, or one whose name starts with `.`.
 - A file Git's attributes mark `linguist-generated` is left out, since a
   generator repeats its own shapes by construction. So is one they mark
   `-windrow`, for code that repeats a shape on purpose:
