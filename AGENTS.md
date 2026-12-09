@@ -9,10 +9,9 @@ holds the language and its tooling; the layout follows Wado's
 - [`docs/design.md`](./docs/design.md) — how nodes are compared, names sorted, and scans cached.
 - [`docs/evaluation.md`](./docs/evaluation.md) — recall against past commits, and the other detectors.
 
-A document states the specification and the design intent: what Windrow
-promises, and why it is built so. How the code keeps a promise is the code's to
-say: a document that names a function, a constant or an encoding goes stale
-with the next change to it.
+Don't document implementation details. They go stale with the next change to
+the code. A document states the specification and the design intent: what
+Windrow promises, and why it is built so.
 
 ## Architecture
 
