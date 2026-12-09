@@ -56,8 +56,8 @@ against the working tree, since that is what Windrow reads:
 git diff $(git merge-base origin/main HEAD) | windrow --cache build/windrow --diff .
 ```
 
-Standard error names a source file the diff adds lines to that no path given
-reaches, and counts the lines added under a header with no `b/` path, as
+Standard error names a source file the diff adds lines to that Windrow did not
+read, and counts the lines added under a header with no `b/` path, as
 `diff.noprefix` writes.
 
 ### The Cache
@@ -65,8 +65,8 @@ reaches, and counts the lines added under a header with no `b/` path, as
 `--cache` keeps one file per source content, so a later scan parses only the
 files whose content it has not seen. An edit, an option or a grammar change
 never reads a stale entry, and scans sharing a directory may run at once. Each
-scan removes the entries it did not use until the entries hold at most 256 MB.
-An entry it used stays, even past that. [The design](./docs/design.md#the-cache)
+scan trims the entries it did not use, so the directory stays bounded.
+[The design](./docs/design.md#the-cache)
 has the details and how much faster a scan reads.
 
 ### Names

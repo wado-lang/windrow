@@ -40,10 +40,8 @@ source content. An entry is keyed by the source's extension and content, under
 a directory keyed by the options that change what is gathered and by the
 grammars, so neither an edit, an option nor a grammar change reads a stale one.
 Scans sharing a directory may run at once. Each scan then removes the entries
-it did not use, written longest ago first, until the entries hold at most 256
-MB. An entry it used stays, so a scan that holds more keeps what it reads next
-time. It removes only what is named as an entry, so another file under the
-directory stays.
+it did not use, written longest ago first, so the directory stays bounded. A
+file it did not write is never removed.
 
 Over [the Wado repository](https://github.com/wado-lang/wado)
 (`windrow [--cache build/windrow] .`, 32 MB in 1,634 files), relative to
