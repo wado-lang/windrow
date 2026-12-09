@@ -1,6 +1,6 @@
 # Windrow Development Guide
 
-Windrow finds code that repeats one shape, read off a Gale grammar's tree. It
+Windrow is a code clone detector that compares the trees Gale grammars read. It
 is written in [Wado](https://github.com/wado-lang/wado), whose `AGENTS.md`
 holds the language and its tooling; the layout follows Wado's
 [standard package layout](https://github.com/wado-lang/wado/blob/main/docs/spec-package-standard.md).
