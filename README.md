@@ -1,8 +1,8 @@
 # Windrow
 
-Windrow finds code that repeats one shape: the copies a refactor should fold.
-It parses Rust, Wado and Dart files, and reports the parts of their syntax
-trees that are alike up to renamed variables and changed literals.
+Windrow is a code clone detector for coding agents: it finds the copies a
+refactor should fold. It parses Rust, Wado and Dart files, and reports the
+parts of their syntax trees that are alike up to renamed variables and changed literals.
 
 ```text
 $ windrow .
