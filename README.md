@@ -56,8 +56,8 @@ against the working tree, since that is what Windrow reads:
 git diff $(git merge-base origin/main HEAD) | windrow --cache build/windrow --diff .
 ```
 
-Standard error names a source file the diff adds lines to that Windrow did not
-read, and counts the lines added under a header with no `b/` path, as
+Standard error names a source file the diff adds lines to that no path given
+reaches, and counts the lines added under a header with no `b/` path, as
 `diff.noprefix` writes.
 
 ### The Cache
@@ -65,7 +65,8 @@ read, and counts the lines added under a header with no `b/` path, as
 `--cache` keeps one file per source content, so a later scan parses only the
 files whose content it has not seen. An edit, an option or a grammar change
 never reads a stale entry, and scans sharing a directory may run at once. Each
-scan trims the entries it did not use until the directory holds at most 256 MB.
+scan removes the entries it did not use until the entries hold at most 256 MB.
+An entry it used stays, even past that.
 Over the Wado repository, a scan with nothing changed reads 9 times faster than
 one without the cache. [The design](./docs/design.md#the-cache) has the
 details and the figures.
@@ -85,7 +86,8 @@ A path is a `.rs`, `.wado` or `.dart` file, or a directory searched for them.
 - In a Git work tree, a directory holds the files Git lists, tracked or not but
   never ignored, and none in a submodule: the code that is the repository's
   own to fold.
-- Elsewhere a directory is walked, skipping one named `target` or `build`, or
+- Elsewhere a directory is walked, and so is one under which Git lists no file
+  (an ignored directory, or a submodule), skipping one named `target` or `build`, or
   one whose name starts with `.`.
 - A file Git's attributes mark `linguist-generated` is left out, since a
   generator repeats its own shapes by construction. So is one they mark

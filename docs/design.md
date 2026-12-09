@@ -41,7 +41,9 @@ a directory keyed by the options that change what is gathered and by the
 grammars, so neither an edit, an option nor a grammar change reads a stale one.
 Scans sharing a directory may run at once. Each scan then removes the entries
 it did not use, written longest ago first, until the entries hold at most 256 MB
-(`LIMIT` in `src/cache.wado`). A file it did not write is never removed.
+(`LIMIT` in `src/cache.wado`). An entry it used stays, so a scan that holds more
+keeps what it reads next time. It removes only a file named as an entry is: 64
+hex digits, under a directory named the same way.
 
 Over [the Wado repository](https://github.com/wado-lang/wado)
 (`windrow [--cache build/windrow] .`, 32 MB in 1,634 files), relative to
