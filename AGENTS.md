@@ -6,6 +6,8 @@ holds the language and its tooling; the layout follows Wado's
 [standard package layout](https://github.com/wado-lang/wado/blob/main/docs/spec-package-standard.md).
 
 - [`README.md`](./README.md) — the user manual.
+- [`docs/design.md`](./docs/design.md) — how nodes are compared, names sorted, and scans cached.
+- [`docs/evaluation.md`](./docs/evaluation.md) — recall against past commits, and the other detectors.
 
 ## Architecture
 
@@ -23,7 +25,7 @@ leaves test code out.
 That sorting approximates each language's name resolution from the syntax
 alone, and a rule it does not model only shifts a similarity. Model a rule
 only where it changes the groups a scan of this repository reports, or the
-recall figures in the README. A misread name with neither effect stays
+recall figures in `docs/evaluation.md`. A misread name with neither effect stays
 misread.
 
 `shapes` reads each node's token range and each token as its shape keeps it. A
@@ -41,8 +43,8 @@ A grammar comes from the package that exports it, with the one Kiln clause that
 generates it: a second clause on the same file is an error. Rust's is
 `wado-lang:gale-rust`, Wado's `wado-lang:wado`, Dart's `wado-lang:gale-dart`.
 
-The recall tool measures a change against past commits; README.md holds the
-latest numbers.
+The recall tool measures a change against past commits; `docs/evaluation.md`
+holds the latest numbers.
 
 ## Running tests
 
