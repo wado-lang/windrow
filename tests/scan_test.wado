@@ -478,6 +478,13 @@ test "dart tests are left out" {
     assert classes == expected;
 }
 
+test "a dart widget preview is left out" {
+    let source = "@Preview(name: 'a') Widget a() => A(); @override @Preview() Widget b() => B(); class C { @Preview static Widget c() => C(); int d() => 0; } @Previewer() int e() => 0;";
+    let classes = name_classes(&read_dart("a.dart", source).unwrap());
+    let expected: List<String> = ["C=Name", "int=Type", "d=Name", "Previewer=Spelled", "int=Type", "e=Name"];
+    assert classes == expected;
+}
+
 test "a keyword a grammar admits as a name is one" {
     let dart = name_classes(&read_dart("a.dart", "int f(int await, dynamic of) => await + of;").unwrap());
     let dart_expected: List<String> = [

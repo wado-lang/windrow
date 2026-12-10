@@ -96,8 +96,10 @@ A path is a `.rs`, `.wado` or `.dart` file, or a directory searched for them.
   wado-compiler/tests/fixtures/** -windrow
   ```
 
-- Test code is not compared: a Rust item under `#[test]` or `#[cfg(test)]`, or
-  a Wado `test` block, since a fixture repeats its shape on purpose. A test
+- Test code is not compared: a Rust item under `#[test]` or `#[cfg(test)]`, a
+  Wado `test` block, or a Dart `test`, `group` or `testWidgets` call or
+  declaration under Flutter's `@Preview`, since a fixture repeats its shape on
+  purpose. A test
   module in a file of its own (`#[cfg(test)] mod tests;`) is compared, since
   nothing reads which file a module declaration names.
 

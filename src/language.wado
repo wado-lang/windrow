@@ -13,11 +13,13 @@ pub struct Language {
     pub read: fn(String, String) -> Result<Tree, String>,
 }
 
-/// Which node an attribute or a declaration marks as test code.
+/// Which node an attribute or a declaration marks as test code. `Next` marks
+/// itself and its next sibling: the declaration an annotation precedes.
 pub enum TestMark {
     None,
     Itself,
     Parent,
+    Next,
 }
 
 /// A grammar's kinds, as `read` sorts tokens by them. `class_of` gives a token
@@ -117,6 +119,8 @@ pub fn read(
     };
     // Whether a `type_declarations` node has bound its name.
     let mut named: List<bool> = [];
+    // The node whose next child opening is test code, or -2.
+    let mut marks_next = -2;
     let mut roles: List<Role> = [];
     let mut open: List<i32> = [];
     let mut previous = -1;
@@ -128,11 +132,20 @@ pub fn read(
             node_kinds.push(kind);
             node_ends.push(end);
             scope_of.push(-1);
+            let parent = open.last().unwrap_or(-1);
+            if marks_next == parent {
+                test_code[node] = true;
+                marks_next = -2;
+            }
             match (grammar.marks_test)(kind, source.slice(start, end)) {
                 _::None => {
                 },
                 _::Itself => test_code[node] = true,
-                _::Parent => test_code[open[open.len() - 1]] = true,
+                _::Parent => test_code[parent] = true,
+                _::Next => {
+                    test_code[node] = true;
+                    marks_next = parent;
+                },
             }
             open.push(node);
         },

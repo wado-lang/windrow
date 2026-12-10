@@ -32,6 +32,7 @@ use {
     RK_LABEL,
     RK_LOCAL_FUNCTION_DECLARATION,
     RK_MEMBER_DECLARATION,
+    RK_METADATA,
     RK_MIXIN_DECLARATION,
     RK_NORMAL_PARAMETER_TYPE,
     RK_OTHER_IDENTIFIER,
@@ -136,8 +137,12 @@ fn class_of(kind: i32) -> TokenClass {
 }
 
 /// `package:test`'s `test`, `group` and Flutter's `testWidgets` calls each
-/// declare a test case or a group of them.
+/// declare a test case or a group of them. Flutter's `@Preview` marks a widget
+/// preview, which states one case of a widget as a fixture does.
 fn marks_test(kind: i32, text: StrSlice) -> TestMark {
+    if kind == RK_METADATA as i32 {
+        return if text.split("@").any(|m| is_preview(&m)) { TestMark::Next } else { TestMark::None };
+    }
     if kind != RK_EXPRESSION_STATEMENT as i32 {
         return TestMark::None;
     }
@@ -148,6 +153,13 @@ fn marks_test(kind: i32, text: StrSlice) -> TestMark {
 }
 
 global TEST_CALLEES: List<String> = ["test", "group", "testWidgets"];
+
+/// Whether a metadatum, such as `Preview(name: 'a')` or `ui.Preview`, names
+/// `Preview`.
+fn is_preview(metadatum: &String) -> bool {
+    let name = metadatum.split("(").next().unwrap().trim();
+    return name == "Preview" || name.ends_with(".Preview");
+}
 
 pub fn read_dart(path: String, source: String) -> Result<Tree, String> {
     let result = parse(&source);
