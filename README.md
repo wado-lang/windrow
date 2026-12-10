@@ -113,8 +113,10 @@ inner nodes are not listed again. A node that repeats one small shape, such as
 a long list of literals, is not compared: its few distinct runs make any two
 such nodes look alike.
 
-Standard error ends with how many files it read, how many megabytes they hold
-and how many groups it found, then the seconds it spent reading and parsing,
+Standard error names each file it skipped because it does not parse. It ends
+with how many files it read, skipped and found in the cache, how many their
+attributes left out, how many megabytes it read and how many groups it found,
+then the seconds it spent reading and parsing,
 comparing, and in all, and the megabytes it read per second.
 
 ## How It Compares
