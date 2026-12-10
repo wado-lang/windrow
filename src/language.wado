@@ -34,8 +34,11 @@ pub enum TestMark {
 /// copy takes a new one, but a call names the item. `binds` are the node kinds
 /// whose name a holder binds as a value: a variable, a parameter, a label.
 /// `type_binds` bind a generic parameter, the only binding a name in a type
-/// resolves to. `binds_within` pairs a node kind that binds only inside a node of the
-/// second kind with that kind, for a pattern that elsewhere names a constant.
+/// resolves to. A `type_declarations` node binds its first name as a type
+/// throughout itself: a class names itself in its constructors, calls and
+/// types, and a copy for another type renames every one. `binds_within` pairs
+/// a node kind that binds only inside a node of the second kind with that
+/// kind, for a pattern that elsewhere names a constant.
 /// A binding is in scope throughout the nearest `scopes` node enclosing its
 /// binder, so a function-typed parameter binds its own name in the enclosing
 /// function and its parameters' names in itself. Within a `scope_ends` node
@@ -53,6 +56,7 @@ pub struct Grammar {
     pub declares: List<i32>,
     pub binds: List<i32>,
     pub type_binds: List<i32>,
+    pub type_declarations: List<i32> = [],
     pub binds_within: List<[i32, i32]>,
     pub scopes: List<i32>,
     pub scope_ends: List<i32> = [],
@@ -102,6 +106,17 @@ pub fn read(
     // the values', and the types' a name in a type resolves to.
     let mut bound_values: List<HashMap<String, i32>> = [];
     let mut bound_types: List<HashMap<String, i32>> = [];
+    let mut bind = |scope: i32, is_type: bool, start: i32, end: i32, reach: i32| {
+        if scope_of[scope] < 0 {
+            scope_of[scope] = bound_values.len();
+            bound_values.push(HashMap::new());
+            bound_types.push(HashMap::new());
+        }
+        let bound = if is_type { &mut bound_types[scope_of[scope]] } else { &mut bound_values[scope_of[scope]] };
+        bound.update(source.substr_bytes(start, end), reach, |r| *r = i32::max(*r, reach));
+    };
+    // Whether a `type_declarations` node has bound its name.
+    let mut named: List<bool> = [];
     let mut roles: List<Role> = [];
     let mut open: List<i32> = [];
     let mut previous = -1;
@@ -109,6 +124,7 @@ pub fn read(
         |kind, start, end| {
             let node = test_code.len();
             test_code.push(false);
+            named.push(false);
             node_kinds.push(kind);
             node_ends.push(end);
             scope_of.push(-1);
@@ -134,6 +150,16 @@ pub fn read(
             let mut innermost = open.len();
             while innermost >= 2 && is_name_rule(innermost - 1) && is_name_rule(innermost - 2) {
                 innermost -= 1;
+            }
+            let mut declaration = open.len() - 1;
+            while declaration >= 0 && !grammar.type_declarations.contains(&node_kinds[open[declaration]]) {
+                declaration -= 1;
+            }
+            if declaration >= 0 && !named[open[declaration]] {
+                named[open[declaration]] = true;
+                bind(open[declaration], true, start, end, i32::MAX);
+                roles.push(Role::Binding);
+                return;
             }
             let holders = innermost - i32::min(innermost, 3);
             let held_by = |kinds: &List<i32>| (holders..<open.len())
@@ -179,12 +205,6 @@ pub fn read(
                 roles.push(Role::Reference);
                 return;
             }
-            let scope = open[at];
-            if scope_of[scope] < 0 {
-                scope_of[scope] = bound_values.len();
-                bound_values.push(HashMap::new());
-                bound_types.push(HashMap::new());
-            }
             let mut reach = i32::MAX;
             for let k of at + 1..<binder {
                 if grammar.scope_ends.contains(&node_kinds[open[k]]) {
@@ -192,12 +212,7 @@ pub fn read(
                     break;
                 }
             }
-            let bound = if grammar.type_binds.contains(&node_kinds[open[binder]]) {
-                &mut bound_types[scope_of[scope]];
-            } else {
-                &mut bound_values[scope_of[scope]];
-            };
-            bound.update(source.substr_bytes(start, end), reach, |r| *r = i32::max(*r, reach));
+            bind(open[at], grammar.type_binds.contains(&node_kinds[open[binder]]), start, end, reach);
             roles.push(Role::Binding);
         },
     );

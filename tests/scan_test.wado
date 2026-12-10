@@ -353,8 +353,8 @@ test "a dart parameter list nested in a type or a parameter binds in itself" {
     let source = "class C { C(this.p(int q)) { q; } D(super.p(int r)) { r; } } void f(T Function<T>(T) g) { T(); } class E(final int h(int s)) { void m() { s; } }";
     let classes = name_classes(&read_dart("a.dart", source).unwrap());
     let expected: List<String> = [
-        "C=Type", "C=Name", "p=Spelled", "int=Type", "q=Name", "q=Spelled", "D=Name", "p=Spelled", "int=Type", "r=Name",
-        "r=Spelled", "f=Name", "T=Name", "T=Name", "T=Name", "g=Name", "T=Spelled", "E=Type", "int=Type", "h=Spelled",
+        "C=Name", "C=Name", "p=Spelled", "int=Type", "q=Name", "q=Spelled", "D=Name", "p=Spelled", "int=Type", "r=Name",
+        "r=Spelled", "f=Name", "T=Name", "T=Name", "T=Name", "g=Name", "T=Spelled", "E=Name", "int=Type", "h=Spelled",
         "int=Type", "s=Name", "m=Name", "s=Spelled",
     ];
     assert classes == expected;
@@ -403,7 +403,7 @@ test "a dart field initializer keeps its field's spelling" {
         &read_dart("a.dart", "class C { final int value; C(int value) : value = value; }").unwrap(),
     );
     let expected: List<String> = [
-        "C=Type", "int=Type", "value=Spelled", "C=Spelled", "int=Type", "value=Name", "value=Spelled", "value=Name",
+        "C=Name", "int=Type", "value=Spelled", "C=Name", "int=Type", "value=Name", "value=Spelled", "value=Name",
     ];
     assert classes == expected;
 }
@@ -428,10 +428,46 @@ test "a dart class keeps the spelling of its members and types" {
     let source = "class Box<E> extends Base { final E item; static const n = 1; Box(this.item); int get size => item.length; } late final int top;";
     let classes = name_classes(&read_dart("a.dart", source).unwrap());
     let expected: List<String> = [
-        "Box=Type", "E=Name", "Base=Type", "E=Name", "item=Spelled", "n=Spelled", "Box=Name", "item=Spelled", "int=Type",
+        "Box=Name", "E=Name", "Base=Type", "E=Name", "item=Spelled", "n=Spelled", "Box=Name", "item=Spelled", "int=Type",
         "size=Name", "item=Spelled", "length=Spelled", "int=Type", "top=Spelled",
     ];
     assert classes == expected;
+}
+
+global DART_VALUE_CLASS: String = "class UserId {
+  final String value;
+
+  factory UserId(String input) {
+    if (input.isEmpty) throw ArgumentError('UserId cannot be empty');
+    return UserId._(input);
+  }
+
+  const UserId._(this.value);
+
+  factory UserId.fromJson(String json) => UserId(json);
+  String toJson() => value;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) || other is UserId && value == other.value;
+
+  @override
+  int get hashCode => value.hashCode;
+
+  @override
+  String toString() => 'UserId($value)';
+}";
+
+test "two dart classes that differ only by their name are one group" {
+    let renamed = DART_VALUE_CLASS.replace("UserId", "SessionId");
+    let trees: List<Tree> = [
+        read_dart("user_id.dart", DART_VALUE_CLASS).unwrap(),
+        read_dart("session_id.dart", renamed).unwrap(),
+    ];
+    let groups = find_similar(&trees, 40, 0.8);
+    assert groups.len() == 1;
+    assert groups[0].similarity == 1.0;
+    assert groups[0].sites[0].first_line == 1 && groups[0].sites[0].last_line == 23;
 }
 
 test "dart tests are left out" {

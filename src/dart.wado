@@ -87,6 +87,12 @@ global GRAMMAR: Grammar = Grammar {
         RK_FUNCTION_FORMAL_PARAMETER as i32, RK_VARIABLE_PATTERN as i32, RK_LABEL as i32, RK_CATCH_PART as i32,
     ],
     type_binds: [RK_TYPE_PARAMETER as i32],
+    // An extension's first name may be the type it extends, and it has no
+    // constructor to name itself in.
+    type_declarations: [
+        RK_CLASS_DECLARATION as i32, RK_MIXIN_DECLARATION as i32, RK_ENUM_TYPE as i32,
+        RK_EXTENSION_TYPE_DECLARATION as i32,
+    ],
     // Dart's grammar reads `x` in `final (x, y) = p;` as a constant pattern,
     // which binds there and names a constant in a `case`.
     binds_within: [
