@@ -30,6 +30,11 @@ Some names stand where a binding does, so they read as a variable too:
 - the `x` a Dart declaration's pattern binds in `final (x, y) = p;`, which
   Dart's grammar reads as a constant.
 
+A Dart class, mixin, enum or extension type binds its own name throughout its
+declaration, so the name reads as any other type in its constructors, the calls
+to them and the types inside it. Two classes that differ only by their name are
+then one copy: Rust and Wado write `Self` there and need no such rule.
+
 A constant a `case` names keeps its spelling, and so does a Rust macro's
 metavariable, `$x`.
 

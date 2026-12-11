@@ -96,10 +96,11 @@ A path is a `.rs`, `.wado` or `.dart` file, or a directory searched for them.
   wado-compiler/tests/fixtures/** -windrow
   ```
 
-- Test code is not compared: a Rust item under `#[test]` or `#[cfg(test)]`, or
-  a Wado `test` block, since a fixture repeats its shape on purpose. A test
-  module in a file of its own (`#[cfg(test)] mod tests;`) is compared, since
-  nothing reads which file a module declaration names.
+- Test code is not compared: a Rust item under `#[test]` or `#[cfg(test)]`, a
+  Wado `test` block, or a Dart `test`, `group` or `testWidgets` call or
+  declaration under Flutter's `@Preview`, since a fixture repeats its shape on
+  purpose. A test module in a file of its own (`#[cfg(test)] mod tests;`) is
+  compared, since nothing reads which file a module declaration names.
 
 ## Output
 
@@ -113,8 +114,10 @@ inner nodes are not listed again. A node that repeats one small shape, such as
 a long list of literals, is not compared: its few distinct runs make any two
 such nodes look alike.
 
-Standard error ends with how many files it read, how many megabytes they hold
-and how many groups it found, then the seconds it spent reading and parsing,
+Standard error names each file it skipped because it does not parse. It ends
+with how many files it read, skipped and found in the cache, how many their
+attributes left out, how many megabytes it read and how many groups it found,
+then the seconds it spent reading and parsing,
 comparing, and in all, and the megabytes it read per second.
 
 ## How It Compares

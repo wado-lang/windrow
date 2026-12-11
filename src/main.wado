@@ -214,7 +214,7 @@ export fn run() with (Stdout, Stderr, Stdin, Environment, Exit, Preopens, Proces
     }
     let total = compared - started;
     eprintln(
-        `${files} files (${left_out.len()} left out, ${hits} cached), ${bytes as f64 / 1e6:.1} MB, ${groups.len()} groups`,
+        `${files} files read (${files - paths_read.len()} skipped, ${hits} cached), ${left_out.len()} left out, ${bytes as f64 / 1e6:.1} MB, ${groups.len()} groups`,
     );
     eprintln(
         `read ${seconds(parsed - started):.1}s, compared ${seconds(compared - parsed):.1}s, total ${seconds(total):.1}s: ${bytes as f64 / 1e6 / seconds(

@@ -28,8 +28,9 @@ leaves test code out.
 
 That sorting approximates each language's name resolution from the syntax
 alone, and a rule it does not model only shifts a similarity. Model a rule
-only where it changes the groups a scan of this repository reports, or the
-recall figures in `docs/evaluation.md`. A misread name with neither effect stays
+only where it changes the groups a scan of this repository reports, the recall
+figures in `docs/evaluation.md`, or the groups of a scan a user reported, which
+a test then reproduces. A misread name with none of these effects stays
 misread.
 
 `shapes` reads each node's token range and each token as its shape keeps it. A
@@ -40,7 +41,7 @@ statements reaching the minimum size, pairs the nodes banding puts together
 (locality-sensitive hashing), and joins the pairs alike enough into groups
 whose every two members are. What one tree adds is a `FileUnits`
 (`units.wado`), which `cache.wado` keeps as bytes between scans; a change to
-what `units_of` gathers advances `UNITS_VERSION`, which
+what `units_of` gathers advances `CACHE_VERSION`, which
 `tests/cache_test.wado` pins.
 
 A grammar comes from the package that exports it, with the one Kiln clause that

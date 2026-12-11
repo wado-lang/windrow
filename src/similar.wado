@@ -6,7 +6,7 @@
 
 use { Tree } from "./tree.wado";
 use { Shapes, shapes, NO_NAME } from "./shape.wado";
-use { Units, FileUnits, Site, Measure, H, UNITS_VERSION } from "./units.wado";
+use { Units, FileUnits, Site, Measure, H, CACHE_VERSION } from "./units.wado";
 use { HashMap } from "core:collections";
 use { LineIndex } from "wado-lang:gale";
 
@@ -433,7 +433,7 @@ impl Scanner {
     /// What `units_of` depends on beyond the tree, as text: a cache of its
     /// results is valid under one fingerprint only.
     pub fn fingerprint(&self) -> String {
-        return `units ${UNITS_VERSION}, min tokens ${self.min_tokens}, ${self.hasher.measure:?}`;
+        return `cache ${CACHE_VERSION}, min tokens ${self.min_tokens}, ${self.hasher.measure:?}`;
     }
 
     pub fn groups(&self, similarity: f64) -> List<Group> {
