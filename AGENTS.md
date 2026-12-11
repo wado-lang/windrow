@@ -28,8 +28,9 @@ leaves test code out.
 
 That sorting approximates each language's name resolution from the syntax
 alone, and a rule it does not model only shifts a similarity. Model a rule
-only where it changes the groups a scan of this repository reports, or the
-recall figures in `docs/evaluation.md`. A misread name with neither effect stays
+only where it changes the groups a scan of this repository reports, the recall
+figures in `docs/evaluation.md`, or the groups of a scan a user reported, which
+a test then reproduces. A misread name with none of these effects stays
 misread.
 
 `shapes` reads each node's token range and each token as its shape keeps it. A
