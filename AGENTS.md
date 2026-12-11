@@ -40,7 +40,7 @@ statements reaching the minimum size, pairs the nodes banding puts together
 (locality-sensitive hashing), and joins the pairs alike enough into groups
 whose every two members are. What one tree adds is a `FileUnits`
 (`units.wado`), which `cache.wado` keeps as bytes between scans; a change to
-what `units_of` gathers advances `UNITS_VERSION`, which
+what `units_of` gathers advances `CACHE_VERSION`, which
 `tests/cache_test.wado` pins.
 
 A grammar comes from the package that exports it, with the one Kiln clause that

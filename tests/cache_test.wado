@@ -1,4 +1,4 @@
-use { read_rust, read_wado, read_dart, Scanner, Measure, FileUnits, Tree, UNITS_VERSION } from "../src/lib.wado";
+use { read_rust, read_wado, read_dart, Scanner, Measure, FileUnits, Tree, CACHE_VERSION } from "../src/lib.wado";
 use { sha256 } from "core:digest";
 use { Cache } from "../src/cache.wado";
 use fs from "core:fs";
@@ -126,5 +126,5 @@ test "the units of a sample are what this version gathers" {
         "08b13812ebf4cb1cb2da41ace7b187a3ab8cc651560d63f0fafdc7c2dedc5012",
         "7c5320271b232c936098cdc51d0da9a2b7e8aa52c1064f1d3add24c1557046d3",
     ];
-    assert UNITS_VERSION == 16 && digests == pinned, "a cache keeps units under their version: advance UNITS_VERSION, then pin";
+    assert CACHE_VERSION == 16 && digests == pinned, "a cache keeps units under their version: advance CACHE_VERSION, then pin";
 }
