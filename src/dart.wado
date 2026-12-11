@@ -1,65 +1,6 @@
 //! Dart, read through `wado-lang:gale-dart`'s grammar.
 
-use {
-    parse,
-    token_kind_name,
-    RK_ARGUMENT,
-    RK_BUILT_IN_IDENTIFIER,
-    RK_CATCH_PART,
-    RK_CLASS_DECLARATION,
-    RK_CONSTANT_PATTERN,
-    RK_DECLARED_IDENTIFIER,
-    RK_DECLARING_FUNCTION_FORMAL_PARAMETER,
-    RK_ENUM_ENTRY,
-    RK_ENUM_TYPE,
-    RK_EXPRESSION_STATEMENT,
-    RK_EXTENSION_DECLARATION,
-    RK_EXTENSION_TYPE_DECLARATION,
-    RK_FIELD_FORMAL_PARAMETER,
-    RK_FIELD_INITIALIZER,
-    RK_FUNCTION_EXPRESSION,
-    RK_FUNCTION_EXPRESSION_WITHOUT_CASCADE,
-    RK_FUNCTION_FORMAL_PARAMETER,
-    RK_FUNCTION_PREFIX,
-    RK_FUNCTION_PRIMARY,
-    RK_FUNCTION_SIGNATURE,
-    RK_FUNCTION_TYPE,
-    RK_FUNCTION_TYPE_TAILS,
-    RK_GETTER_SIGNATURE,
-    RK_IDENTIFIER,
-    RK_INITIALIZED_IDENTIFIER,
-    RK_INITIALIZED_IDENTIFIER_LIST,
-    RK_LABEL,
-    RK_LOCAL_FUNCTION_DECLARATION,
-    RK_MEMBER_DECLARATION,
-    RK_METADATA,
-    RK_MIXIN_DECLARATION,
-    RK_NORMAL_PARAMETER_TYPE,
-    RK_OTHER_IDENTIFIER,
-    RK_OTHER_IDENTIFIER_NOT_TYPE,
-    RK_OUTER_PATTERN_DECLARATION_PREFIX,
-    RK_PATTERN_FIELD,
-    RK_RECORD_FIELD,
-    RK_RECORD_LITERAL_NO_CONST,
-    RK_RECORD_TYPE_FIELD,
-    RK_RECORD_TYPE_NAMED_FIELD,
-    RK_SETTER_SIGNATURE,
-    RK_SIMPLE_FORMAL_PARAMETER,
-    RK_STATEMENTS,
-    RK_SUPER_FORMAL_PARAMETER,
-    RK_TOP_LEVEL_DECLARATION,
-    RK_TYPE_ALIAS,
-    RK_TYPE_IDENTIFIER,
-    RK_TYPE_IDENTIFIER_NOT_TYPE,
-    RK_TYPE_NAME,
-    RK_TYPE_PARAMETER,
-    RK_TYPE_WITH_PARAMETERS,
-    RK_VARIABLE_PATTERN,
-    TK_LIT_DOT,
-    TK_LIT_DOTDOT,
-    TK_LIT_QUESTIONDOT,
-    TK_LIT_QUESTIONDOTDOT,
-} from "wado-lang:gale-dart";
+use { parse, token_kind_name, NodeKind, TokenKind } from "wado-lang:gale-dart";
 use { Tree, TokenClass } from "./tree.wado";
 use { Language, Grammar, TestMark, read } from "./language.wado";
 
@@ -72,45 +13,48 @@ pub global DART: Language = Language {
 global GRAMMAR: Grammar = Grammar {
     class_of,
     names: [
-        RK_IDENTIFIER as i32, RK_BUILT_IN_IDENTIFIER as i32, RK_OTHER_IDENTIFIER as i32,
-        RK_OTHER_IDENTIFIER_NOT_TYPE as i32, RK_TYPE_IDENTIFIER as i32, RK_TYPE_IDENTIFIER_NOT_TYPE as i32,
+        NodeKind::identifier as i32, NodeKind::builtInIdentifier as i32, NodeKind::otherIdentifier as i32,
+        NodeKind::otherIdentifierNotType as i32, NodeKind::typeIdentifier as i32, NodeKind::typeIdentifierNotType as i32,
     ],
     marks_test,
-    sequence: RK_STATEMENTS as i32,
+    sequence: NodeKind::statements as i32,
     // A function type's parameter name only documents the parameter: a copy
     // may rename it, and it binds nothing.
     declares: [
-        RK_FUNCTION_SIGNATURE as i32, RK_GETTER_SIGNATURE as i32, RK_SETTER_SIGNATURE as i32, RK_ENUM_ENTRY as i32,
-        RK_NORMAL_PARAMETER_TYPE as i32,
+        NodeKind::functionSignature as i32, NodeKind::getterSignature as i32, NodeKind::setterSignature as i32,
+        NodeKind::enumEntry as i32, NodeKind::normalParameterType as i32,
     ],
     binds: [
-        RK_INITIALIZED_IDENTIFIER as i32, RK_DECLARED_IDENTIFIER as i32, RK_SIMPLE_FORMAL_PARAMETER as i32,
-        RK_FUNCTION_FORMAL_PARAMETER as i32, RK_VARIABLE_PATTERN as i32, RK_LABEL as i32, RK_CATCH_PART as i32,
+        NodeKind::initializedIdentifier as i32, NodeKind::declaredIdentifier as i32,
+        NodeKind::simpleFormalParameter as i32, NodeKind::functionFormalParameter as i32,
+        NodeKind::variablePattern as i32, NodeKind::label as i32, NodeKind::catchPart as i32,
     ],
-    type_binds: [RK_TYPE_PARAMETER as i32],
+    type_binds: [NodeKind::typeParameter as i32],
     // An extension's first name may be the type it extends, and it has no
     // constructor to name itself in.
     type_declarations: [
-        RK_CLASS_DECLARATION as i32, RK_MIXIN_DECLARATION as i32, RK_ENUM_TYPE as i32,
-        RK_EXTENSION_TYPE_DECLARATION as i32,
+        NodeKind::classDeclaration as i32, NodeKind::mixinDeclaration as i32, NodeKind::enumType as i32,
+        NodeKind::extensionTypeDeclaration as i32,
     ],
     // Dart's grammar reads `x` in `final (x, y) = p;` as a constant pattern,
     // which binds there and names a constant in a `case`.
     binds_within: [
-        [RK_CONSTANT_PATTERN as i32, RK_OUTER_PATTERN_DECLARATION_PREFIX as i32],
+        [NodeKind::constantPattern as i32, NodeKind::outerPatternDeclarationPrefix as i32],
     ],
     scopes: [
-        RK_TOP_LEVEL_DECLARATION as i32, RK_MEMBER_DECLARATION as i32, RK_LOCAL_FUNCTION_DECLARATION as i32,
-        RK_FUNCTION_EXPRESSION as i32, RK_FUNCTION_EXPRESSION_WITHOUT_CASCADE as i32, RK_FUNCTION_PRIMARY as i32,
-        RK_FUNCTION_FORMAL_PARAMETER as i32, RK_FIELD_FORMAL_PARAMETER as i32, RK_SUPER_FORMAL_PARAMETER as i32,
-        RK_DECLARING_FUNCTION_FORMAL_PARAMETER as i32, RK_FUNCTION_TYPE as i32, RK_CLASS_DECLARATION as i32,
-        RK_MIXIN_DECLARATION as i32, RK_EXTENSION_DECLARATION as i32, RK_EXTENSION_TYPE_DECLARATION as i32,
-        RK_ENUM_TYPE as i32, RK_TYPE_ALIAS as i32,
+        NodeKind::topLevelDeclaration as i32, NodeKind::memberDeclaration as i32,
+        NodeKind::localFunctionDeclaration as i32, NodeKind::functionExpression as i32,
+        NodeKind::functionExpressionWithoutCascade as i32, NodeKind::functionPrimary as i32,
+        NodeKind::functionFormalParameter as i32, NodeKind::fieldFormalParameter as i32,
+        NodeKind::superFormalParameter as i32, NodeKind::declaringFunctionFormalParameter as i32,
+        NodeKind::functionType as i32, NodeKind::classDeclaration as i32, NodeKind::mixinDeclaration as i32,
+        NodeKind::extensionDeclaration as i32, NodeKind::extensionTypeDeclaration as i32, NodeKind::enumType as i32,
+        NodeKind::typeAlias as i32,
     ],
     // In `A Function<X>(X) Function(B)`, `X` reaches `A` and its own tail, not `B`.
-    scope_ends: [RK_FUNCTION_TYPE_TAILS as i32],
+    scope_ends: [NodeKind::functionTypeTails as i32],
     // `functionPrefix` holds the name a `typedef int F(int x);` declares.
-    types: [RK_TYPE_NAME as i32, RK_TYPE_WITH_PARAMETERS as i32, RK_FUNCTION_PREFIX as i32],
+    types: [NodeKind::typeName as i32, NodeKind::typeWithParameters as i32, NodeKind::functionPrefix as i32],
     // A named argument's `label` is held by `argument`, and a one-field record's
     // by `recordLiteralNoConst`; a field outranks a binding, so the label names
     // the parameter or the record field. A class's fields
@@ -118,15 +62,18 @@ global GRAMMAR: Grammar = Grammar {
     // which a local's declaration never holds, and a constructor's
     // `: value = value` names its field through `fieldInitializer`.
     fields: [
-        RK_ARGUMENT as i32, RK_INITIALIZED_IDENTIFIER_LIST as i32, RK_FIELD_INITIALIZER as i32, RK_RECORD_FIELD as i32,
-        RK_RECORD_LITERAL_NO_CONST as i32, RK_PATTERN_FIELD as i32, RK_RECORD_TYPE_FIELD as i32,
-        RK_RECORD_TYPE_NAMED_FIELD as i32,
+        NodeKind::argument as i32, NodeKind::initializedIdentifierList as i32, NodeKind::fieldInitializer as i32,
+        NodeKind::recordField as i32, NodeKind::recordLiteralNoConst as i32, NodeKind::patternField as i32,
+        NodeKind::recordTypeField as i32, NodeKind::recordTypeNamedField as i32,
     ],
-    qualifiers: [TK_LIT_DOT, TK_LIT_QUESTIONDOT, TK_LIT_DOTDOT, TK_LIT_QUESTIONDOTDOT],
+    qualifiers: [
+        TokenKind::LIT_DOT as i32, TokenKind::LIT_QUESTIONDOT as i32, TokenKind::LIT_DOTDOT as i32,
+        TokenKind::LIT_QUESTIONDOTDOT as i32,
+    ],
 };
 
 fn class_of(kind: i32) -> TokenClass {
-    let name = token_kind_name(kind);
+    let name = token_kind_name(kind as TokenKind);
     if name == "IDENTIFIER" {
         return TokenClass::Name;
     }
@@ -140,10 +87,10 @@ fn class_of(kind: i32) -> TokenClass {
 /// declare a test case or a group of them. Flutter's `@Preview` marks a widget
 /// preview, which states one case of a widget as a fixture does.
 fn marks_test(kind: i32, text: StrSlice) -> TestMark {
-    if kind == RK_METADATA as i32 {
+    if kind == NodeKind::metadata as i32 {
         return if text.split("@").any(|m| is_preview(&m)) { TestMark::Next } else { TestMark::None };
     }
-    if kind != RK_EXPRESSION_STATEMENT as i32 {
+    if kind != NodeKind::expressionStatement as i32 {
         return TestMark::None;
     }
     let declares_test = TEST_CALLEES
@@ -164,5 +111,11 @@ fn is_preview(metadatum: &String) -> bool {
 pub fn read_dart(path: String, source: String) -> Result<Tree, String> {
     let result = parse(&source);
     let error = result.diagnostics.first().map(|d| `${d.message}`);
-    return read(path, source, error, |o, c, t| result.walk(o, c, t), &GRAMMAR);
+    return read(
+        path,
+        source,
+        error,
+        |mut o, c, mut t| result.walk(|k, s, e| o(k as i32, s, e), c, |d, k, s, e| t(d, k as i32, s, e)),
+        &GRAMMAR,
+    );
 }

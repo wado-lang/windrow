@@ -1,36 +1,6 @@
 //! Wado, read through `wado-lang:wado`'s grammar.
 
-use {
-    parse,
-    token_kind_name,
-    RK_BINDING_NAME,
-    RK_BLOCK,
-    RK_CLOSURE,
-    RK_FIELD_NAME,
-    RK_FUNC_SIG,
-    RK_GENERIC_PARAM,
-    RK_GLOBAL_DECL,
-    RK_IDENTIFIER,
-    RK_IMPL_BLOCK,
-    RK_IMPL_MEMBER,
-    RK_LABELED_BLOCK,
-    RK_METHOD_HEAD,
-    RK_METHOD_SIG,
-    RK_NAME,
-    RK_OPERATION,
-    RK_RESOURCE_DECL,
-    RK_STRUCT_DECL,
-    RK_TEST_DECL,
-    RK_TRAIT_DECL,
-    RK_TRAIT_MEMBER,
-    RK_TYPE_ALIAS_DECL,
-    RK_TYPE_NAME,
-    RK_TYPE_PATH,
-    RK_VARIANT_DECL,
-    RK_WORLD_ITEM,
-    TK_LIT_DOT,
-    TK_LIT_COLONCOLON,
-} from "wado-lang:wado";
+use { parse, token_kind_name, NodeKind, TokenKind } from "wado-lang:wado";
 use { Tree, TokenClass } from "./tree.wado";
 use { Language, Grammar, TestMark, read } from "./language.wado";
 
@@ -42,29 +12,29 @@ pub global WADO: Language = Language {
 
 global GRAMMAR: Grammar = Grammar {
     class_of,
-    names: [RK_IDENTIFIER as i32, RK_NAME as i32, RK_BINDING_NAME as i32],
+    names: [NodeKind::identifier as i32, NodeKind::name as i32, NodeKind::bindingName as i32],
     marks_test,
-    sequence: RK_BLOCK as i32,
-    declares: [RK_FUNC_SIG as i32, RK_METHOD_HEAD as i32],
-    binds: [RK_BINDING_NAME as i32, RK_LABELED_BLOCK as i32],
-    type_binds: [RK_GENERIC_PARAM as i32],
+    sequence: NodeKind::block as i32,
+    declares: [NodeKind::funcSig as i32, NodeKind::methodHead as i32],
+    binds: [NodeKind::bindingName as i32, NodeKind::labeledBlock as i32],
+    type_binds: [NodeKind::genericParam as i32],
     binds_within: [],
     scopes: [
-        RK_FUNC_SIG as i32, RK_METHOD_SIG as i32, RK_TRAIT_MEMBER as i32, RK_OPERATION as i32, RK_CLOSURE as i32,
-        RK_IMPL_BLOCK as i32, RK_TRAIT_DECL as i32, RK_STRUCT_DECL as i32, RK_VARIANT_DECL as i32,
-        RK_TYPE_ALIAS_DECL as i32, RK_RESOURCE_DECL as i32, RK_GLOBAL_DECL as i32, RK_IMPL_MEMBER as i32,
-        RK_WORLD_ITEM as i32,
+        NodeKind::funcSig as i32, NodeKind::methodSig as i32, NodeKind::traitMember as i32, NodeKind::operation as i32,
+        NodeKind::closure as i32, NodeKind::implBlock as i32, NodeKind::traitDecl as i32, NodeKind::structDecl as i32,
+        NodeKind::variantDecl as i32, NodeKind::typeAliasDecl as i32, NodeKind::resourceDecl as i32,
+        NodeKind::globalDecl as i32, NodeKind::implMember as i32, NodeKind::worldItem as i32,
     ],
     types: [
-        RK_TYPE_PATH as i32, RK_TYPE_NAME as i32, RK_TYPE_ALIAS_DECL as i32, RK_IMPL_MEMBER as i32,
-        RK_TRAIT_MEMBER as i32,
+        NodeKind::typePath as i32, NodeKind::typeName as i32, NodeKind::typeAliasDecl as i32,
+        NodeKind::implMember as i32, NodeKind::traitMember as i32,
     ],
-    fields: [RK_FIELD_NAME as i32],
-    qualifiers: [TK_LIT_DOT, TK_LIT_COLONCOLON],
+    fields: [NodeKind::fieldName as i32],
+    qualifiers: [TokenKind::LIT_DOT as i32, TokenKind::LIT_COLONCOLON as i32],
 };
 
 fn class_of(kind: i32) -> TokenClass {
-    let name = token_kind_name(kind);
+    let name = token_kind_name(kind as TokenKind);
     if name == "IDENTIFIER" {
         return TokenClass::Name;
     }
@@ -80,11 +50,17 @@ fn class_of(kind: i32) -> TokenClass {
 }
 
 fn marks_test(kind: i32, _text: StrSlice) -> TestMark {
-    return if kind == RK_TEST_DECL as i32 { TestMark::Itself } else { TestMark::None };
+    return if kind == NodeKind::testDecl as i32 { TestMark::Itself } else { TestMark::None };
 }
 
 pub fn read_wado(path: String, source: String) -> Result<Tree, String> {
     let result = parse(&source);
     let error = result.diagnostics.first().map(|d| `${d.message}`);
-    return read(path, source, error, |o, c, t| result.walk(o, c, t), &GRAMMAR);
+    return read(
+        path,
+        source,
+        error,
+        |mut o, c, mut t| result.walk(|k, s, e| o(k as i32, s, e), c, |d, k, s, e| t(d, k as i32, s, e)),
+        &GRAMMAR,
+    );
 }
