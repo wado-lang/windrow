@@ -87,8 +87,8 @@ fn class_of(kind: i32) -> TokenClass {
 /// declare a test case or a group of them. Flutter's `@Preview` marks a widget
 /// preview, which states one case of a widget as a fixture does.
 fn marks_test(kind: i32, text: StrSlice) -> TestMark {
-    if kind == NodeKind::metadata as i32 {
-        return if text.split("@").any(|m| is_preview(&m)) { TestMark::Next } else { TestMark::None };
+    if kind == NodeKind::metadatum as i32 {
+        return if is_preview(text) { TestMark::Annotation } else { TestMark::None };
     }
     if kind != NodeKind::expressionStatement as i32 {
         return TestMark::None;
@@ -101,10 +101,16 @@ fn marks_test(kind: i32, text: StrSlice) -> TestMark {
 
 global TEST_CALLEES: List<String> = ["test", "group", "testWidgets"];
 
-/// Whether a metadatum, such as `Preview(name: 'a')` or `ui.Preview`, names
-/// `Preview`.
-fn is_preview(metadatum: &String) -> bool {
-    let name = metadatum.split("(").next().unwrap().trim();
+/// Whether a metadatum, such as `Preview(name: 'a')` or `ui . Preview`, names
+/// `Preview`. Its arguments follow the first `(`, so a string among them is
+/// never read as its name.
+fn is_preview(metadatum: StrSlice) -> bool {
+    let mut name = "";
+    for let c of metadatum.split("(").next().unwrap().chars() {
+        if !c.is_whitespace() {
+            name.push(c);
+        }
+    }
     return name == "Preview" || name.ends_with(".Preview");
 }
 

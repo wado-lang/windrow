@@ -13,13 +13,14 @@ pub struct Language {
     pub read: fn(String, String) -> Result<Tree, String>,
 }
 
-/// Which node an attribute or a declaration marks as test code. `Next` marks
-/// itself and its next sibling: the declaration an annotation precedes.
+/// Which node an attribute or a declaration marks as test code. `Annotation`
+/// marks an annotation's list, its parent, and the list's next sibling: the
+/// declaration the list precedes.
 pub enum TestMark {
     None,
     Itself,
     Parent,
-    Next,
+    Annotation,
 }
 
 /// A grammar's kinds, as `read` sorts tokens by them. `class_of` gives a token
@@ -142,9 +143,9 @@ pub fn read(
                 },
                 _::Itself => test_code[node] = true,
                 _::Parent => test_code[parent] = true,
-                _::Next => {
-                    test_code[node] = true;
-                    marks_next = parent;
+                _::Annotation => {
+                    test_code[parent] = true;
+                    marks_next = open[open.len() - 2];
                 },
             }
             open.push(node);
