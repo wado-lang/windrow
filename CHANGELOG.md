@@ -1,5 +1,13 @@
 # Changelog
 
+## [v0.1.4](https://github.com/wado-lang/windrow/compare/v0.1.3...v0.1.4) - 2026-12-11
+
+- refactor: read diffs through wado-lang:unidiff by @gfx in https://github.com/wado-lang/windrow/pull/9
+- docs: keep the README to using Windrow by @gfx in https://github.com/wado-lang/windrow/pull/11
+- docs: keep implementation details out of the documents by @gfx in https://github.com/wado-lang/windrow/pull/12
+- docs: introduce Windrow as a code clone detector by @gfx in https://github.com/wado-lang/windrow/pull/13
+- feat(dart): classes differing only by their name are one copy, and widget previews are left out by @gfx in https://github.com/wado-lang/windrow/pull/14
+
 ## [v0.1.3](https://github.com/wado-lang/windrow/compare/v0.1.2...v0.1.3) - 2026-12-06
 
 - chore: build with wado 0.0.47, which runs a Kiln generator on Windows by @gfx in https://github.com/wado-lang/windrow/pull/7
