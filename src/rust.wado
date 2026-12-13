@@ -26,12 +26,12 @@ global GRAMMAR: Grammar = Grammar {
     binds_within: [],
     scopes: [
         NodeKind::function_ as i32, NodeKind::closureExpression as i32, NodeKind::inherentImpl as i32,
-        NodeKind::traitImpl as i32, NodeKind::trait__ as i32, NodeKind::struct__ as i32, NodeKind::enumeration as i32,
+        NodeKind::traitImpl as i32, NodeKind::trait_ as i32, NodeKind::struct_ as i32, NodeKind::enumeration as i32,
         NodeKind::union_ as i32, NodeKind::typeAlias as i32, NodeKind::constantItem as i32, NodeKind::staticItem as i32,
     ],
     types: [
-        NodeKind::typePathSegment as i32, NodeKind::struct__ as i32, NodeKind::enumeration as i32,
-        NodeKind::union_ as i32, NodeKind::trait__ as i32, NodeKind::typeAlias as i32,
+        NodeKind::typePathSegment as i32, NodeKind::struct_ as i32, NodeKind::enumeration as i32,
+        NodeKind::union_ as i32, NodeKind::trait_ as i32, NodeKind::typeAlias as i32,
     ],
     fields: [NodeKind::structExprField as i32],
     qualifiers: [TokenKind::DOT as i32, TokenKind::PATHSEP as i32],

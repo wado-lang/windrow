@@ -2,41 +2,41 @@
 
 [[package]]
 id = "git+github.com/wado-lang/wado#package-gale"
-version = "0.0.51"
+version = "0.0.53"
 url = "https://github.com/wado-lang/wado.git"
-resolved-ref = "91afdf2d023096918145443113c517b57cc40b32"
+resolved-ref = "5d42b5cee9f3aabe5c05a06b7b46ce2d568074b3"
 directory = "package-gale"
 world = { "wasi:cli/command" = "src/main.wado", "core:kiln/generator" = "src/generator.wado" }
 deps = []
 
 [[package]]
 id = "git+github.com/wado-lang/wado#package-gale-dart"
-version = "0.0.51"
+version = "0.0.53"
 url = "https://github.com/wado-lang/wado.git"
-resolved-ref = "91afdf2d023096918145443113c517b57cc40b32"
+resolved-ref = "5d42b5cee9f3aabe5c05a06b7b46ce2d568074b3"
 directory = "package-gale-dart"
 deps = []
 
 [[package]]
 id = "git+github.com/wado-lang/wado#package-gale-rust"
-version = "0.0.51"
+version = "0.0.53"
 url = "https://github.com/wado-lang/wado.git"
-resolved-ref = "91afdf2d023096918145443113c517b57cc40b32"
+resolved-ref = "5d42b5cee9f3aabe5c05a06b7b46ce2d568074b3"
 directory = "package-gale-rust"
 deps = []
 
 [[package]]
 id = "git+github.com/wado-lang/wado#package-unidiff"
-version = "0.0.51"
+version = "0.0.53"
 url = "https://github.com/wado-lang/wado.git"
-resolved-ref = "91afdf2d023096918145443113c517b57cc40b32"
+resolved-ref = "5d42b5cee9f3aabe5c05a06b7b46ce2d568074b3"
 directory = "package-unidiff"
 deps = []
 
 [[package]]
 id = "git+github.com/wado-lang/wado#package-wado"
-version = "0.0.51"
+version = "0.0.53"
 url = "https://github.com/wado-lang/wado.git"
-resolved-ref = "91afdf2d023096918145443113c517b57cc40b32"
+resolved-ref = "5d42b5cee9f3aabe5c05a06b7b46ce2d568074b3"
 directory = "package-wado"
 deps = []
