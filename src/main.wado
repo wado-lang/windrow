@@ -1,8 +1,9 @@
-//! `windrow [--min-tokens N] [--similarity S] [--names] [--diff] [--cache DIR] <path>…`:
-//! every `.rs` and `.wado` file under the paths, and the groups of nodes alike
-//! among them, largest first. `--diff` reads a unified diff on standard input
-//! and keeps the groups with a member on a line it adds. `--cache` keeps what
-//! each file adds under `DIR`, so a later scan parses only the files changed.
+//! `windrow [--min-tokens N] [--similarity S] [--top N] [--names] [--diff] [--cache DIR] <path>…`:
+//! every source file under the paths, and the groups of nodes alike among them,
+//! largest first. `--top` prints only the first `N`. `--diff` reads a unified
+//! diff on standard input and keeps the groups with a member on a line it adds.
+//! `--cache` keeps what each file adds under `DIR`, so a later scan parses only
+//! the files changed.
 
 use { is_source, read_source, parser_sources, Scanner, Measure } from "./lib.wado";
 use { AddedLines } from "wado-lang:unidiff";
@@ -85,11 +86,12 @@ fn git_files(root: &String) -> Result<List<String>, String> with Process {
     return Result::Ok(listed.split("\u{0}").filter(|p| !p.is_empty()).map(|p| p.to_string()).collect());
 }
 
-global USAGE: String = "usage: windrow [--min-tokens N] [--similarity S] [--names] [--diff] [--cache DIR] <path>…";
+global USAGE: String = "usage: windrow [--min-tokens N] [--similarity S] [--top N] [--names] [--diff] [--cache DIR] <path>…";
 
 struct Options {
     min_tokens: i32 = 40,
     similarity: f64 = 0.8,
+    top: Option<i32> = null,
     names: bool = false,
     diff: bool = false,
     cache: Option<String> = null,
@@ -113,6 +115,7 @@ export fn run() with (Stdout, Stderr, Stdin, Environment, Exit, Preopens, Proces
     let options = match parse::<Options>(args()) {
         Ok(o) && o.paths.is_empty() => usage("name the paths to scan"),
         Ok(o) && !(0.0 < o.similarity && o.similarity <= 1.0) => usage("--similarity must be in (0, 1]"),
+        Ok(o) && o.top matches { Some(n) && n < 1 } => usage("--top must be at least 1"),
         Ok(o) => o,
         Err(e) => usage(`${e}`),
     };
@@ -206,6 +209,10 @@ export fn run() with (Stdout, Stderr, Stdin, Environment, Exit, Preopens, Proces
             .collect();
     }
     let compared = MonotonicClock::now();
+    let found = groups.len();
+    if let Some(n) = options.top {
+        groups.truncate(n);
+    }
     for let group of &groups {
         println(`${group.tokens} tokens x ${group.sites.len()}, similarity ${group.similarity:.2}`);
         for let site of &group.sites {
@@ -214,7 +221,7 @@ export fn run() with (Stdout, Stderr, Stdin, Environment, Exit, Preopens, Proces
     }
     let total = compared - started;
     eprintln(
-        `${files} files read (${files - paths_read.len()} skipped, ${hits} cached), ${left_out.len()} left out, ${bytes as f64 / 1e6:.1} MB, ${groups.len()} groups`,
+        `${files} files read (${files - paths_read.len()} skipped, ${hits} cached), ${left_out.len()} left out, ${bytes as f64 / 1e6:.1} MB, ${found} groups (${groups.len()} shown)`,
     );
     eprintln(
         `read ${seconds(parsed - started):.1}s, compared ${seconds(compared - parsed):.1}s, total ${seconds(total):.1}s: ${bytes as f64 / 1e6 / seconds(

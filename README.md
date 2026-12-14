@@ -34,13 +34,14 @@ same program.
 ## Usage
 
 ```sh
-windrow [--min-tokens N] [--similarity S] [--names] [--diff] [--cache DIR] <path>…
+windrow [--min-tokens N] [--similarity S] [--top N] [--names] [--diff] [--cache DIR] <path>…
 ```
 
 | Option           | Default | Meaning                                                                   |
 | ---------------- | ------- | ------------------------------------------------------------------------- |
 | `--min-tokens N` | 40      | The smallest node compared, in tokens; at least 6.                        |
 | `--similarity S` | 0.8     | The least similarity reported, in (0, 1].                                 |
+| `--top N`        | all     | Report only the first N groups, those that repeat the most tokens.        |
 | `--names`        | off     | Also count two nodes alike by the names they call.                        |
 | `--diff`         | off     | Read a unified diff on standard input; report only the groups it touches. |
 | `--cache DIR`    | none    | Keep what each file adds under `DIR`, so a later scan parses less.        |
