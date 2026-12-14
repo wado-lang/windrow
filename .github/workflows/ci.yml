@@ -24,4 +24,4 @@ jobs:
           key: wado-${{ runner.os }}-${{ runner.arch }}-${{ steps.wado.outputs.wado-version }}-${{ hashFiles('wado.lock') }}
           restore-keys: wado-${{ runner.os }}-${{ runner.arch }}-${{ steps.wado.outputs.wado-version }}-
       - run: wado format --check .
-      - run: wado test
+      - run: wado test --format tap
