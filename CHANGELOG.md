@@ -1,5 +1,9 @@
 # Changelog
 
+## [v0.1.5](https://github.com/wado-lang/windrow/compare/v0.1.4...v0.1.5) - 2026-12-14
+
+- feat: --top N bounds a scan's report to its largest copies by @gfx in https://github.com/wado-lang/windrow/pull/16
+
 ## [v0.1.4](https://github.com/wado-lang/windrow/compare/v0.1.3...v0.1.4) - 2026-12-13
 
 - refactor: read diffs through wado-lang:unidiff by @gfx in https://github.com/wado-lang/windrow/pull/9
