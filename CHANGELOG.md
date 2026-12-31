@@ -1,5 +1,9 @@
 # Changelog
 
+## [v0.1.6](https://github.com/wado-lang/windrow/compare/v0.1.5...v0.1.6) - 2026-12-31
+
+- feat: read every Wado file written for wado 0.0.59 by @gfx in https://github.com/wado-lang/windrow/pull/18
+
 ## [v0.1.5](https://github.com/wado-lang/windrow/compare/v0.1.4...v0.1.5) - 2026-12-14
 
 - feat: --top N bounds a scan's report to its largest copies by @gfx in https://github.com/wado-lang/windrow/pull/16
