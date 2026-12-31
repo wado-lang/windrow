@@ -71,7 +71,7 @@ impl Units {
 
 /// What a change to what a scan gathers advances, so a cache keeps no units
 /// gathered before: the cache test pins the units of a sample to it.
-pub global CACHE_VERSION: i32 = 16;
+pub global CACHE_VERSION: i32 = 17;
 
 /// The units one tree adds to a scan, its sites naming file 0 and its parents
 /// numbered from its first unit, gathered under `measure`.
@@ -83,27 +83,26 @@ pub struct FileUnits {
 impl FileUnits {
     /// The units as little-endian columns, which `from_bytes` reads back.
     pub fn to_bytes(&self) -> ByteList {
-        let u = &self.units;
-        let n = u.len();
-        let mut out = ByteList::with_capacity(5 + n * 25 + (u.signature.len() + u.names.len()) * 2);
+        let n = self.units.len();
+        let mut out = ByteList::with_capacity(5 + n * 25 + (self.units.signature.len() + self.units.names.len()) * 2);
         out.push_le(n);
         out.push(if self.measure matches { _::ShapeOrNames } { 1 } else { 0 });
-        for let site of &u.site {
+        for let site of &self.units.site {
             out.push_le(site.start);
             out.push_le(site.end);
             out.push_le(site.first_line);
             out.push_le(site.last_line);
         }
         for let i of 0..<n {
-            out.push_le(u.tokens[i]);
-            out.push_le(u.parent[i]);
-            out.push(if u.named[i] { 1 } else { 0 } | if u.varied[i] { 2 } else { 0 });
+            out.push_le(self.units.tokens[i]);
+            out.push_le(self.units.parent[i]);
+            out.push(if self.units.named[i] { 1 } else { 0 } | if self.units.varied[i] { 2 } else { 0 });
         }
-        for let v of &u.signature {
-            out.push_le(*v);
+        for let v of &self.units.signature {
+            out.push_le(v);
         }
-        for let v of &u.names {
-            out.push_le(*v);
+        for let v of &self.units.names {
+            out.push_le(v);
         }
         return out;
     }

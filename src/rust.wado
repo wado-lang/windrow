@@ -2,7 +2,7 @@
 
 use { parse_rust, is_test_attribute, sources, token_kind_name, NodeKind, TokenKind } from "wado-lang:gale-rust";
 use { Tree, TokenClass } from "./tree.wado";
-use { Language, Grammar, TestMark, read } from "./language.wado";
+use { Language, Grammar, TestMark, Event, read } from "./language.wado";
 
 pub global RUST: Language = Language {
     extensions: [".rs"],
@@ -56,13 +56,17 @@ fn marks_test(kind: i32, text: StrSlice) -> TestMark {
 }
 
 pub fn read_rust(path: String, source: String) -> Result<Tree, String> {
-    let result = parse_rust(&source);
-    let error = result.diagnostics.first().map(|d| `${d.message}`);
+    let result = parse_rust(source);
+    let error = result.diagnostics.first().map(&|d| `${d.message}`);
     return read(
         path,
         source,
         error,
-        |mut o, c, mut t| result.walk(|k, s, e| o(k as i32, s, e), c, |d, k, s, e| t(d, k as i32, s, e)),
+        &|visit| result.walk(&mut |event| visit(match event {
+            Open([kind, start, end]) => Event::Open([kind as i32, start, end]),
+            _::Close => Event::Close,
+            Token([_, kind, start, end]) => Event::Token([kind as i32, start, end]),
+        })),
         &GRAMMAR,
     );
 }

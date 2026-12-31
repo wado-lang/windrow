@@ -100,13 +100,13 @@ impl Hasher {
 
     /// Takes the run at token `at` into a signature.
     fn take_run(&self, signature: &mut List<u64>, word: &List<u64>, at: i32) {
-        self.take(signature, run_hash(word, at));
+        self.take(&mut signature, run_hash(&word, at));
     }
 
     /// Takes the token at `at` into a signature of names, if it keeps one.
     fn take_name(&self, signature: &mut List<u64>, name: &List<u64>, at: i32) {
         if self.reads_names() && name[at] != NO_NAME {
-            self.take(signature, splitmix(name[at]));
+            self.take(&mut signature, splitmix(name[at]));
         }
     }
 
@@ -139,12 +139,12 @@ fn record(
     units.site.push(site);
     units.tokens.push(tokens);
     units.parent.push(parent);
-    let runs = distinct_runs(signature);
+    let runs = distinct_runs(&signature);
     units.varied.push(runs >= RICH_RUNS || runs >= MIN_DISTINCT * (tokens - K + 1) as f64);
-    push_low_bits(&mut units.signature, signature);
+    push_low_bits(&mut units.signature, &signature);
     if hasher.reads_names() {
-        push_low_bits(&mut units.names, names);
-        units.named.push(has_names(names, hasher));
+        push_low_bits(&mut units.names, &names);
+        units.named.push(has_names(&names, &hasher));
     } else {
         units.named.push(false);
     }
@@ -152,7 +152,7 @@ fn record(
 
 fn push_low_bits(into: &mut List<u16>, signature: &List<u64>) {
     for let v of signature {
-        into.push(*v as u16);
+        into.push(v as u16);
     }
 }
 
@@ -217,9 +217,9 @@ fn gather(units: &mut Units, hasher: &Hasher, tree: &Tree, lines: &LineIndex, s:
         let spans_more = frames.is_empty() || s.tokens[frames[frames.len() - 1].row] > s.tokens[frame.row];
         if spans_more {
             record(
-                units,
-                hasher,
-                site_of(tree, lines, frame.row, frame.row),
+                &mut units,
+                &hasher,
+                site_of(&tree, &lines, frame.row, frame.row),
                 s.tokens[frame.row],
                 -1,
                 &frame.signature,
@@ -282,7 +282,7 @@ fn gather_runs(
             enclosing = s.parent[enclosing];
         }
         let parent = if enclosing >= 0 { unit_of_row[enclosing] } else { -1 };
-        let kids = &children[p];
+        let kids = children[p];
         let end_of = |k: i32| s.first[kids[k]] + s.tokens[kids[k]];
         // The shortest run from each start ends no earlier than the one from
         // the start before it, so `j` only moves forward.
@@ -305,7 +305,15 @@ fn gather_runs(
                 }
                 hasher.take_name(&mut names, &s.name, at);
             }
-            record(units, hasher, site_of(tree, lines, kids[i], kids[j]), end - start, parent, &signature, &names);
+            record(
+                &mut units,
+                &hasher,
+                site_of(&tree, &lines, kids[i], kids[j]),
+                end - start,
+                parent,
+                &signature,
+                &names,
+            );
         }
     }
 }
@@ -343,7 +351,7 @@ fn pair_similarity(units: &Units, a: i32, b: i32, similarity: f64) -> Option<f64
     if (small as f64) < similarity * large as f64 || sites_overlap(&units.site[a], &units.site[b]) {
         return null;
     }
-    let estimated = estimate(units, a, b);
+    let estimated = estimate(&units, a, b);
     return if estimated >= similarity { Some(estimated) } else { null };
 }
 
@@ -410,16 +418,16 @@ impl Scanner {
 
     /// Adds a tree, whose sites name it by the number of trees added before it.
     pub fn add(&mut self, tree: &Tree) {
-        self.push(&self.units_of(tree));
+        self.push(&self.units_of(&tree));
     }
 
     /// What `tree` adds to a scan, apart from any other tree.
     pub fn units_of(&self, tree: &Tree) -> FileUnits {
         let mut units = Units::empty();
-        let s = shapes(tree);
-        let lines = LineIndex::of(&tree.source);
-        let rows = gather(&mut units, &self.hasher, tree, &lines, &s, self.min_tokens);
-        gather_runs(&mut units, &self.hasher, tree, &lines, &s, self.min_tokens, &rows);
+        let s = shapes(&tree);
+        let lines = LineIndex::of(tree.source);
+        let rows = gather(&mut units, &self.hasher, &tree, &lines, &s, self.min_tokens);
+        gather_runs(&mut units, &self.hasher, &tree, &lines, &s, self.min_tokens, &rows);
         return FileUnits { units, measure: self.hasher.measure };
     }
 
@@ -449,7 +457,7 @@ pub fn find_similar(
 ) -> List<Group> {
     let mut scanner = Scanner::new(min_tokens, measure);
     for let tree of trees {
-        scanner.add(tree);
+        scanner.add(&tree);
     }
     return scanner.groups(similarity);
 }
@@ -479,7 +487,7 @@ fn groups_of(units: &Units, similarity: f64) -> List<Group> {
                 if alike.contains_key(key) {
                     continue;
                 }
-                if let Some(estimated) = pair_similarity(units, a, b, similarity) {
+                if let Some(estimated) = pair_similarity(&units, a, b, similarity) {
                     alike[key] = estimated;
                 }
             }
@@ -488,12 +496,12 @@ fn groups_of(units: &Units, similarity: f64) -> List<Group> {
 
     let mut outermost: List<[u64, f64]> = [];
     for let [key, sim] of alike.entries() {
-        if !inside_alike(units, &alike, (*key >> 32) as i32, *key as i32) {
-            outermost.push([*key, *sim]);
+        if !inside_alike(&units, &alike, (key >> 32) as i32, key as i32) {
+            outermost.push([key, sim]);
         }
     }
-    outermost.sort_by(|p, q| q.1.cmp(&p.1));
-    return join(units, &alike, &outermost, similarity);
+    outermost.sort_by(&|p, q| q.1.cmp(&p.1));
+    return join(&units, &alike, &outermost, similarity);
 }
 
 /// Files unit `u` under each band of its signature. Bands of different
@@ -514,8 +522,8 @@ fn band(buckets: &mut HashMap<u64, List<i32>>, signatures: &List<u16>, u: i32, f
 /// Whether `a` and `b` lie inside a pair of nodes that is alike too, so the
 /// pair is reported as part of that one: at its largest.
 fn inside_alike(units: &Units, alike: &HashMap<u64, f64>, a: i32, b: i32) -> bool {
-    for let x of self_and_enclosing(units, a) {
-        for let y of self_and_enclosing(units, b) {
+    for let x of self_and_enclosing(&units, a) {
+        for let y of self_and_enclosing(&units, b) {
             let outer = if x < y { pair_key(x, y) } else { pair_key(y, x) };
             if (x != a || y != b) && alike.contains_key(outer) {
                 return true;
@@ -533,19 +541,19 @@ fn join(units: &Units, alike: &HashMap<u64, f64>, pairs: &List<[u64, f64]>, simi
     let mut members: List<List<i32>> = [];
     let mut lowest: List<f64> = [];
     for let [key, sim] of pairs {
-        let a = (*key >> 32) as i32;
-        let b = *key as i32;
+        let a = (key >> 32) as i32;
+        let b = key as i32;
         if group_of[a] >= 0 && group_of[a] == group_of[b] {
             continue;
         }
         let side_a: List<i32> = if group_of[a] >= 0 { members[group_of[a]] } else { [a] };
         let side_b: List<i32> = if group_of[b] >= 0 { members[group_of[b]] } else { [b] };
-        let mut low = *sim;
+        let mut low = sim;
         let mut all_alike = true;
         for let x of &side_a {
             for let y of &side_b {
-                match pair_similarity(units, *x, *y, similarity) {
-                    Some(e) && !inside_alike(units, alike, *x, *y) => low = f64::min(low, e),
+                match pair_similarity(&units, x, y, similarity) {
+                    Some(e) && !inside_alike(&units, &alike, x, y) => low = f64::min(low, e),
                     _ => all_alike = false,
                 }
             }
@@ -564,8 +572,8 @@ fn join(units: &Units, alike: &HashMap<u64, f64>, pairs: &List<[u64, f64]>, simi
             members[group_of[b]] = [];
         }
         for let y of &side_b {
-            members[g].push(*y);
-            group_of[*y] = g;
+            members[g].push(y);
+            group_of[y] = g;
         }
         lowest[g] = f64::min(lowest[g], low);
     }
@@ -578,22 +586,22 @@ fn join(units: &Units, alike: &HashMap<u64, f64>, pairs: &List<[u64, f64]>, simi
         let mut ids = members[g];
         ids.sort();
         for let u of &ids {
-            group.tokens = i32::max(group.tokens, units.tokens[*u]);
-            group.sites.push(units.site[*u]);
+            group.tokens = i32::max(group.tokens, units.tokens[u]);
+            group.sites.push(units.site[u]);
         }
         groups.push(group);
     }
-    groups.sort_by(|a, b| weight(b).cmp(&weight(a)));
+    groups.sort_by(&|a, b| weight(&b).cmp(&weight(&a)));
     // Runs of one sequence overlap, so one copy is found as several groups of
     // runs. A group whose every member overlaps one heavier group's says
     // nothing that group does not; one whose members fall in two links them.
     let mut kept: List<Group> = [];
     for let group of &groups {
         let covered_by = |k: &Group| {
-            return group.sites.iter_ref().all(|x| k.sites.iter_ref().any(|y| sites_overlap(x, y)));
+            return group.sites.into_iter().all(&|x| k.sites.into_iter().any(&|y| sites_overlap(&x, &y)));
         };
-        if !kept.iter_ref().any(covered_by) {
-            kept.push(*group);
+        if !kept.into_iter().any(&|k| covered_by(&k)) {
+            kept.push(group);
         }
     }
     return kept;

@@ -27,12 +27,12 @@ fn word_of(tree: &Tree, row: i32) -> u64 {
         _::Type => 4 << 32,
         _::Literal => 2 << 32 | kind,
         _::Fixed => 3 << 32 | kind,
-        _::Spelled => spelling_of(tree, row),
+        _::Spelled => spelling_of(&tree, row),
     };
 }
 
 fn name_of(tree: &Tree, row: i32) -> u64 {
-    return if tree.class[row] matches { _::Spelled | _::Type } { spelling_of(tree, row) } else { NO_NAME };
+    return if tree.class[row] matches { _::Spelled | _::Type } { spelling_of(&tree, row) } else { NO_NAME };
 }
 
 fn spelling_of(tree: &Tree, row: i32) -> u64 {
@@ -42,7 +42,7 @@ fn spelling_of(tree: &Tree, row: i32) -> u64 {
 fn spelling_hash(source: &String, start: i32, end: i32) -> u64 {
     let mut h: u64 = 14695981039346656037;
     for let mut i = start; i < end; i += 1 {
-        h = (h ^ unchecked source.byte_at(i) as u64) * 1099511628211;
+        h = (h ^ vouched source.byte_at(i) as u64) * 1099511628211;
     }
     return h;
 }
@@ -68,8 +68,8 @@ pub fn shapes(tree: &Tree) -> Shapes {
                 open.push(i);
             },
             _::Token => {
-                out.word.push(word_of(tree, i));
-                out.name.push(name_of(tree, i));
+                out.word.push(word_of(&tree, i));
+                out.name.push(name_of(&tree, i));
             },
             _::Close => {
                 let node = open.pop().unwrap();

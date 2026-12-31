@@ -55,7 +55,7 @@ pub fn jscpd_groups(report: String, dir: String) -> List<List<Span>> {
     let mut out: List<List<Span>> = [];
     for let d of &parsed.duplicates {
         let mut pair: List<Span> = [];
-        for let f of [&d.first_file, &d.second_file] {
+        for let f of [d.first_file, d.second_file] {
             pair.push(Span { path: under(&dir, f.name.as_str_slice()), first: f.start_loc.line, last: f.end_loc.line });
         }
         out.push(pair);
@@ -69,7 +69,7 @@ fn similarity_rs_span(dir: &String, side: StrSlice) -> Span {
     let [path, lines] = location.rsplit_once(":").expect("similarity-rs prints path:first-last");
     let [first, last] = lines.split_once("-").expect("similarity-rs prints path:first-last");
     return Span {
-        path: under(dir, path),
+        path: under(&dir, path),
         first: i32::from_str(first).unwrap(),
         last: i32::from_str(last).unwrap(),
     };
@@ -113,7 +113,7 @@ pub fn detect(
                 .read()
                 .expect("jscpd must run");
             let report = fs::read_to_string(`${out}/jscpd-report.json`).expect("jscpd writes its JSON report");
-            return jscpd_groups(report, *dir);
+            return jscpd_groups(report, dir);
         },
         _::SimilarityRs => {
             let bytes = cmd`${bin} -t ${threshold} --min-tokens ${min_tokens} --skip-test ${dir}`
@@ -121,7 +121,7 @@ pub fn detect(
                 .expect(
                     "similarity-rs must run",
                 );
-            return similarity_rs_groups(String::try_from_utf8(bytes).expect("similarity-rs prints UTF-8"), *dir);
+            return similarity_rs_groups(String::try_from_utf8(bytes).expect("similarity-rs prints UTF-8"), dir);
         },
     }
 }

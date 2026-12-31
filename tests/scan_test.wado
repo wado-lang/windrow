@@ -105,14 +105,14 @@ test "a group's inner nodes join no other group together" {
     let groups = find_similar(&trees, 20, 0.8);
     let mut joining_a_and_b = 0;
     for let g of &groups {
-        let in_a = g.sites.iter_ref().any(|s| s.file == 0);
-        let in_b = g.sites.iter_ref().any(|s| s.file == 1);
+        let in_a = g.sites.into_iter().any(&|s| s.file == 0);
+        let in_b = g.sites.into_iter().any(&|s| s.file == 1);
         if in_a && in_b {
             joining_a_and_b += 1;
         }
     }
     assert joining_a_and_b == 1;
-    assert groups.iter_ref().any(|g| g.sites.iter_ref().any(|s| s.file == 2));
+    assert groups.into_iter().any(&|g| g.sites.into_iter().any(&|s| s.file == 2));
 }
 
 test "a group holds no two members too different in size to pair" {
@@ -141,11 +141,11 @@ ${body}    }
     let groups = find_similar(&trees, 20, 0.8);
     let whole = |s: &Site| s.start == 0;
     for let g of &groups {
-        let in_a = g.sites.iter_ref().any(|s| s.file == 0 && whole(s));
-        let in_c = g.sites.iter_ref().any(|s| s.file == 2 && whole(s));
+        let in_a = g.sites.into_iter().any(&|s| s.file == 0 && whole(&s));
+        let in_c = g.sites.into_iter().any(&|s| s.file == 2 && whole(&s));
         assert !(in_a && in_c);
     }
-    assert groups.iter_ref().any(|g| g.sites.iter_ref().any(|s| s.file == 1 && whole(s)));
+    assert groups.into_iter().any(&|g| g.sites.into_iter().any(&|s| s.file == 1 && whole(&s)));
 }
 
 test "a copy shared by two larger copies is reported" {
@@ -175,8 +175,8 @@ ${shared}    let r = Report::new(sum, items.first(), 0, 1);
         tree("d.rs", with_tail),
     ];
     let groups = find_similar(&trees, 20, 0.9);
-    let in_tree = |g: &Group, t: i32| g.sites.iter_ref().any(|s| s.file == t);
-    assert groups.iter_ref().any(|g| (in_tree(g, 0) || in_tree(g, 1)) && (in_tree(g, 2) || in_tree(g, 3)));
+    let in_tree = |g: &Group, t: i32| g.sites.into_iter().any(&|s| s.file == t);
+    assert groups.into_iter().any(&|g| (in_tree(&g, 0) || in_tree(&g, 1)) && (in_tree(&g, 2) || in_tree(&g, 3)));
 }
 
 test "a node repeating one small shape is not compared" {
@@ -232,7 +232,7 @@ ${shared}    z.close();
     ];
     let reaches_report = |s: &Site| s.last_line == 5;
     let groups = find_similar(&trees, 40, 0.9);
-    assert groups.iter_ref().any(|g| g.sites.len() == 2 && g.sites.iter_ref().all(reaches_report));
+    assert groups.into_iter().any(&|g| g.sites.len() == 2 && g.sites.into_iter().all(&|s| reaches_report(&s)));
 }
 
 test "names that resolve elsewhere keep their spelling" {
@@ -291,6 +291,16 @@ test "a wado associated type binds its parameters in itself alone" {
     let source = "impl S { type Out<T> = List<T>; fn get(&self) -> T; }";
     let classes = name_classes(&read_wado("a.wado", source).unwrap());
     let expected: List<String> = ["S=Type", "Out=Type", "T=Name", "List=Type", "T=Name", "get=Name", "T=Type"];
+    assert classes == expected;
+}
+
+test "a wado impl binds the parameters its target declares, and a bound names types" {
+    let source = "impl Pair<T: Ord> { fn sum<I: Iterator<Item = T>>(&self, from: I) -> T { return from; } }";
+    let classes = name_classes(&read_wado("a.wado", source).unwrap());
+    let expected: List<String> = [
+        "Pair=Type", "T=Name", "Ord=Type", "sum=Name", "I=Name", "Iterator=Type", "Item=Spelled", "T=Name", "from=Name",
+        "I=Name", "T=Name", "from=Name",
+    ];
     assert classes == expected;
 }
 
@@ -522,8 +532,8 @@ test "one logic in two syntaxes is alike by the names it calls" {
     ];
     let groups = find_similar(&trees, 20, 0.65, Measure::ShapeOrNames);
     assert groups.len() == 1;
-    assert groups[0].sites.iter_ref().all(|s| s.start == 0);
-    assert find_similar(&trees, 20, 0.65).iter_ref().all(|g| g.sites[0].start > 0);
+    assert groups[0].sites.into_iter().all(&|s| s.start == 0);
+    assert find_similar(&trees, 20, 0.65).into_iter().all(&|g| g.sites[0].start > 0);
 }
 
 test "one name called many times is too few names to compare by" {
@@ -587,7 +597,7 @@ test "wado code is compared, its test blocks left out" {
     ];
     let groups = find_similar(&trees, 20, 1.0);
     assert groups.len() == 1;
-    assert groups[0].sites.iter_ref().all(|s| s.file < 2);
+    assert groups[0].sites.into_iter().all(&|s| s.file < 2);
     let without_b: List<Tree> = [trees[0], trees[2]];
     assert find_similar(&without_b, 20, 0.8).is_empty();
 }

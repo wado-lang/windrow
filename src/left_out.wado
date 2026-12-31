@@ -31,7 +31,7 @@ pub fn marked_left_out(records: String) -> HashSet<String> {
     let fields: List<String> = records.split("\u{0}").collect();
     let mut out = HashSet::<String>::new();
     for let mut i = 0; i + 2 < fields.len(); i += 3 {
-        let value = &fields[i + 2];
+        let value = fields[i + 2];
         let generated = fields[i + 1] == "linguist-generated" && (value == "true" || value == "set");
         let unset = fields[i + 1] == "windrow" && value == "unset";
         if generated || unset {

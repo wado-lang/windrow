@@ -2,7 +2,7 @@
 
 use { parse, token_kind_name, NodeKind, TokenKind } from "wado-lang:gale-dart";
 use { Tree, TokenClass } from "./tree.wado";
-use { Language, Grammar, TestMark, read } from "./language.wado";
+use { Language, Grammar, TestMark, Event, read } from "./language.wado";
 
 pub global DART: Language = Language {
     extensions: [".dart"],
@@ -94,8 +94,8 @@ fn marks_test(kind: i32, text: StrSlice) -> TestMark {
         return TestMark::None;
     }
     let declares_test = TEST_CALLEES
-        .iter_ref()
-        .any(|callee| text.strip_prefix(callee) matches { Some(rest) && rest.trim_start().starts_with("(") });
+        .into_iter()
+        .any(&|callee| text.strip_prefix(callee) matches { Some(rest) && rest.trim_start().starts_with("(") });
     return if declares_test { TestMark::Itself } else { TestMark::None };
 }
 
@@ -115,13 +115,17 @@ fn is_preview(metadatum: StrSlice) -> bool {
 }
 
 pub fn read_dart(path: String, source: String) -> Result<Tree, String> {
-    let result = parse(&source);
-    let error = result.diagnostics.first().map(|d| `${d.message}`);
+    let result = parse(source);
+    let error = result.diagnostics.first().map(&|d| `${d.message}`);
     return read(
         path,
         source,
         error,
-        |mut o, c, mut t| result.walk(|k, s, e| o(k as i32, s, e), c, |d, k, s, e| t(d, k as i32, s, e)),
+        &|visit| result.walk(&mut |event| visit(match event {
+            Open([kind, start, end]) => Event::Open([kind as i32, start, end]),
+            _::Close => Event::Close,
+            Token([_, kind, start, end]) => Event::Token([kind as i32, start, end]),
+        })),
         &GRAMMAR,
     );
 }
