@@ -14,12 +14,12 @@ pub global LANGUAGES: List<Language> = [RUST, WADO, DART];
 
 /// The language of the file `path` names, by its extension.
 fn language_of(path: &String) -> Option<Language> {
-    return LANGUAGES.into_iter().find(|l| l.extensions.iter_ref().any(|e| path.ends_with(e)));
+    return LANGUAGES.into_iter().find(&|l| l.extensions.into_iter().any(&|e| path.ends_with(e)));
 }
 
 /// Whether a path names a file in a language Windrow reads.
 pub fn is_source(path: &String) -> bool {
-    return language_of(path) matches { Some(_) };
+    return language_of(&path) matches { Some(_) };
 }
 
 /// The text of every source that decides the trees a scan reads.

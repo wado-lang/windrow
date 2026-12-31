@@ -2,7 +2,7 @@
 
 use { parse, token_kind_name, NodeKind, TokenKind } from "wado-lang:wado";
 use { Tree, TokenClass } from "./tree.wado";
-use { Language, Grammar, TestMark, read } from "./language.wado";
+use { Language, Grammar, TestMark, Event, read } from "./language.wado";
 
 pub global WADO: Language = Language {
     extensions: [".wado"],
@@ -12,12 +12,15 @@ pub global WADO: Language = Language {
 
 global GRAMMAR: Grammar = Grammar {
     class_of,
-    names: [NodeKind::identifier as i32, NodeKind::name as i32, NodeKind::bindingName as i32],
+    names: [
+        NodeKind::identifier as i32, NodeKind::name as i32, NodeKind::bindingName as i32, NodeKind::clauseKeyword as i32,
+    ],
     marks_test,
     sequence: NodeKind::block as i32,
     declares: [NodeKind::funcSig as i32, NodeKind::methodHead as i32],
     binds: [NodeKind::bindingName as i32, NodeKind::labeledBlock as i32],
-    type_binds: [NodeKind::genericParam as i32],
+    // `impl Pair<T: Ord>` declares `T` where the target writes it.
+    type_binds: [NodeKind::genericParam as i32, NodeKind::implTargetArg as i32],
     binds_within: [],
     scopes: [
         NodeKind::funcSig as i32, NodeKind::methodSig as i32, NodeKind::traitMember as i32, NodeKind::operation as i32,
@@ -27,7 +30,8 @@ global GRAMMAR: Grammar = Grammar {
     ],
     types: [
         NodeKind::typePath as i32, NodeKind::typeName as i32, NodeKind::typeAliasDecl as i32,
-        NodeKind::implMember as i32, NodeKind::traitMember as i32,
+        NodeKind::implMember as i32, NodeKind::traitMember as i32, NodeKind::namedBound as i32,
+        NodeKind::implTarget as i32,
     ],
     fields: [NodeKind::fieldName as i32],
     qualifiers: [TokenKind::LIT_DOT as i32, TokenKind::LIT_COLONCOLON as i32],
@@ -54,13 +58,17 @@ fn marks_test(kind: i32, _text: StrSlice) -> TestMark {
 }
 
 pub fn read_wado(path: String, source: String) -> Result<Tree, String> {
-    let result = parse(&source);
-    let error = result.diagnostics.first().map(|d| `${d.message}`);
+    let result = parse(source);
+    let error = result.diagnostics.first().map(&|d| `${d.message}`);
     return read(
         path,
         source,
         error,
-        |mut o, c, mut t| result.walk(|k, s, e| o(k as i32, s, e), c, |d, k, s, e| t(d, k as i32, s, e)),
+        &|visit| result.walk(&mut |event| visit(match event {
+            Open([kind, start, end]) => Event::Open([kind as i32, start, end]),
+            _::Close => Event::Close,
+            Token([_, kind, start, end]) => Event::Token([kind as i32, start, end]),
+        })),
         &GRAMMAR,
     );
 }

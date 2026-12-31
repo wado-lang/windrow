@@ -15,6 +15,7 @@ use { Deserialize } from "core:serde";
 use { detect, Detector, Span } from "./external.wado";
 use { args, println, eprintln, Stdout, Stderr, Environment } from "core:cli";
 use { cmd, Command, Process } from "core:process";
+use { Command as CliCommand } from "wasi:cli";
 use { HashMap } from "core:collections";
 use fs from "core:fs";
 use { Preopens } from "core:fs";
@@ -41,10 +42,10 @@ fn overlaps(a: &Span, b: &Span) -> bool {
 }
 
 fn is_deleted(member: &Span, deleted: &HashMap<String, List<[i32, i32]>>) -> bool {
-    let Some(ranges) = deleted.get_ref_str(&member.path) else {
+    let Some(ranges) = deleted.get_str(member.path) else {
         return false;
     };
-    return ranges.iter_ref().any(|r| member.first <= r.1 && r.0 <= member.last);
+    return ranges.into_iter().any(&|r| member.first <= r.1 && r.0 <= member.last);
 }
 
 /// A reported group, described for the report.
@@ -70,7 +71,7 @@ fn windrow_found(trees: &List<Tree>, groups: &List<Group>) -> List<Found> {
 /// a helper deletes both in one.
 fn first_hit(found: &List<Found>, deleted: &HashMap<String, List<[i32, i32]>>) -> Option<String> {
     for let f of found {
-        if f.members.iter_ref().any(|m| is_deleted(m, deleted)) {
+        if f.members.into_iter().any(&|m| is_deleted(&m, &deleted)) {
             let mut text = f.label;
             for let m of &f.members {
                 text.push_str(` ${m.path}:${m.first}-${m.last}`);
@@ -92,12 +93,12 @@ fn found_among(
     measure: Measure,
 ) -> List<Found> with (Preopens, Process) {
     let Some(detector) = tool else {
-        return windrow_found(trees, &find_similar(trees, min_tokens, similarity, measure));
+        return windrow_found(&trees, &find_similar(&trees, min_tokens, similarity, measure));
     };
     // Windrow's members are distinct nodes; a detector's report may pair a
     // run of lines with a shifted copy of itself, which is not two copies.
     let mut out: List<Found> = [];
-    for let members of detect(detector, bin, &WORK, min_tokens, similarity) {
+    for let members of detect(detector, &bin, &WORK, min_tokens, similarity) {
         assert members.len() == 2, "each detector reports pairs";
         if !overlaps(&members[0], &members[1]) {
             out.push(Found { label: `${detector}`, members });
@@ -108,11 +109,12 @@ fn found_among(
 
 /// `sources` written under `WORK`, alone, for a detector to scan.
 fn stage(sources: &List<[String, String]>) with Preopens {
-    fs::remove_dir_all(&WORK).expect("the work directory must be removable");
-    for let [path, source] of sources {
-        let file = fs::join(&WORK, path);
-        fs::create_dir_all(&fs::parent(&file).unwrap()).expect("the work directory must be writable");
-        fs::write(&file, source).expect("the work directory must be writable");
+    fs::remove_dir_all(WORK).expect("the work directory must be removable");
+    let work = fs::Path::parse(WORK).unwrap();
+    for let [path, source] of &sources {
+        let file = work.join(path).expect("git prints paths inside the repository");
+        fs::create_dir_all(file.parent().unwrap()).expect("the work directory must be writable");
+        fs::write(file, &source).expect("the work directory must be writable");
     }
 }
 
@@ -138,7 +140,7 @@ fn source_globs() -> List<String> {
     return out;
 }
 
-export fn run() with (Stdout, Stderr, Environment, Preopens, Process) {
+export(CliCommand::run) fn run() with (Stdout, Stderr, Environment, Preopens, Process) {
     let options = match parse::<Options>(args()) {
         Ok(o) => o,
         Err(e) => panic(
@@ -154,7 +156,7 @@ export fn run() with (Stdout, Stderr, Environment, Preopens, Process) {
         Some(globs) => globs.split(",").map(|f| f.to_string()).collect(),
         null => source_globs(),
     };
-    let list = fs::read_to_string(&options.commits).expect("the commit list must be readable");
+    let list = fs::read_to_string(options.commits).expect("the commit list must be readable");
     let sims: List<f64> = [0.7, 0.8, 0.9];
     let mut hits: List<i32> = List::filled(sims.len(), 0);
     let mut evaluated = 0;
@@ -177,7 +179,7 @@ export fn run() with (Stdout, Stderr, Environment, Preopens, Process) {
             sources.push([file, git_text(cmd`git show ${parent}:${file}`)]);
             deleted[file] = deleted_ranges(&parent, &sha, &paths);
         }
-        if deleted.values().all(|d| d.is_empty()) {
+        if deleted.values().all(&|d| d.is_empty()) {
             println(`${sha}\tno deleted hunk`);
             continue;
         }
@@ -186,7 +188,7 @@ export fn run() with (Stdout, Stderr, Environment, Preopens, Process) {
             stage(&sources);
         } else {
             for let [path, source] of &sources {
-                match read_source(*path, *source) {
+                match read_source(path, source) {
                     Ok(tree) => trees.push(tree),
                     Err(message) => eprintln(`${sha}: skipped ${path}: ${message}`),
                 }

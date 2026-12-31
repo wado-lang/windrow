@@ -13,7 +13,7 @@ use { args, exit, println, eprintln, read_stdin, Stdin, Stdout, Stderr, Environm
 use { parse } from "core:args";
 use { Deserialize } from "core:serde";
 use fs from "core:fs";
-use { Preopens, WalkEntry } from "core:fs";
+use { Path, FsError, Preopens, WalkEntry } from "core:fs";
 use { HashSet } from "core:collections";
 use { Process } from "core:process";
 use { git } from "./git.wado";
@@ -23,7 +23,7 @@ use { MonotonicClock, Mark } from "wasi:clocks";
 /// hidden one (`.git`), nor one a build writes (Cargo's `target/`, Kiln's
 /// `build/`), whose generated sources repeat themselves by construction.
 fn walks_into(entry: &WalkEntry) -> bool {
-    let name = fs::file_name(&entry.path).unwrap();
+    let name = entry.path.file_name().unwrap();
     return !name.starts_with(".") && name != "target" && name != "build";
 }
 
@@ -37,14 +37,14 @@ fn source_files(root: &String) -> List<String> with (Stderr, Preopens, Process) 
         },
     };
     if !root_type matches { _::Directory } {
-        if is_source(root) {
-            out.push(*root);
+        if is_source(&root) {
+            out.push(root);
         }
         return out;
     }
-    match git_files(root) {
+    match git_files(&root) {
         // Only a submodule lists as a directory, and an ignored one lists nothing.
-        Ok(listed) && listed.iter_ref().all(|p| fs::metadata(p) matches { Ok(m) && m.type matches { _::Directory } }) => {
+        Ok(listed) && listed.into_iter().all(&|p| fs::metadata(p) matches { Ok(m) && m.type matches { _::Directory } }) => {
             eprintln(`walking ${root}, under which git lists no file: a submodule, or ignored`);
         },
         Ok(listed) => {
@@ -67,8 +67,8 @@ fn source_files(root: &String) -> List<String> with (Stderr, Preopens, Process) 
     for let found of walk {
         match found {
             Ok(entry) => {
-                if entry.type matches { _::File } && is_source(&entry.path) {
-                    out.push(entry.path);
+                if entry.type matches { _::File } && is_source(&entry.path.to_string()) {
+                    out.push(entry.path.to_string());
                 }
             },
             Err(e) => eprintln(`error: ${e}`),
@@ -77,12 +77,17 @@ fn source_files(root: &String) -> List<String> with (Stderr, Preopens, Process) 
     return out;
 }
 
+/// `path` with its `.` and `..` folded, spelled as Git and a diff spell it.
+fn normalized(path: String) -> Result<String, FsError> {
+    return Ok(Path::parse(path)?.as_str_slice().trim_prefix("./").to_string());
+}
+
 /// The files Git lists under `root`, tracked or not but never ignored, and none
 /// inside a submodule: the code that is this repository's to fold.
 fn git_files(root: &String) -> Result<List<String>, String> with Process {
-    let listed = git([
-        "--literal-pathspecs", "ls-files", "-z", "--cached", "--others", "--exclude-standard", "--", *root,
-    ])?;
+    let listed = git(
+        ["--literal-pathspecs", "ls-files", "-z", "--cached", "--others", "--exclude-standard", "--", root],
+    )?;
     return Result::Ok(listed.split("\u{0}").filter(|p| !p.is_empty()).map(|p| p.to_string()).collect());
 }
 
@@ -131,8 +136,8 @@ export fn run() with (Stdout, Stderr, Stdin, Environment, Exit, Preopens, Proces
     let mut seen = HashSet::<String>::new();
     let mut paths: List<String> = [];
     for let root of &options.paths {
-        for let path of source_files(root) {
-            let path = fs::normalize(&path).expect("a walked path stays in the preopen");
+        for let path of source_files(&root) {
+            let path = normalized(path).expect("a walked path stays in the preopen");
             if seen.insert(path) {
                 paths.push(path);
             }
@@ -146,7 +151,7 @@ export fn run() with (Stdout, Stderr, Stdin, Environment, Exit, Preopens, Proces
         },
     };
     let mut scanner = Scanner::new(min_tokens, measure);
-    let mut cache = cache.map(|dir| Cache::of(&dir, &scanner, &parser_sources()).expect(
+    let mut cache = cache.map(&|dir| Cache::of(&dir, &scanner, &parser_sources()).expect(
         "--cache takes a directory it can create",
     ));
     let mut paths_read: List<String> = [];
@@ -154,10 +159,10 @@ export fn run() with (Stdout, Stderr, Stdin, Environment, Exit, Preopens, Proces
     let mut hits = 0;
     let mut bytes = 0;
     for let path of paths {
-        if left_out.contains_str(&path) {
+        if left_out.contains_str(path) {
             continue;
         }
-        let source = match fs::read_to_string(&path) {
+        let source = match fs::read_to_string(path) {
             Ok(s) => s,
             Err(e) => {
                 eprintln(`error: ${e}`);
@@ -199,13 +204,13 @@ export fn run() with (Stdout, Stderr, Stdin, Environment, Exit, Preopens, Proces
             eprintln(`the diff adds ${added.unplaced} lines under no b/ path, which no group is checked against`);
         }
         for let file of added.files() {
-            if is_source(&file) && !seen.contains_str(&file) {
+            if is_source(&file) && !seen.contains_str(file) {
                 eprintln(`the diff adds lines to ${file}, which was not read: its path is read from where Windrow runs`);
             }
         }
         groups = groups
             .into_iter()
-            .filter(|g| g.sites.iter_ref().any(|s| added.touches(&paths_read[s.file], s.first_line, s.last_line)))
+            .filter(|g| g.sites.into_iter().any(&|s| added.touches(&paths_read[s.file], s.first_line, s.last_line)))
             .collect();
     }
     let compared = MonotonicClock::now();

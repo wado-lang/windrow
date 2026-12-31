@@ -79,6 +79,226 @@ enum Role {
     QualifiedType,
 }
 
+/// One row of a parse's walk, as `read` takes it: an opened node's kind, start
+/// and end, the close of the node opened last, or a token's kind, start and
+/// end. Each parser's own event names its grammar's types.
+pub variant Event {
+    Open([i32, i32, i32]),
+    Close,
+    Token([i32, i32, i32]),
+}
+
+/// The class of a token kind, kept once the grammar has told it.
+struct Classes {
+    known: List<TokenClass>,
+}
+
+impl Classes {
+    fn of(&mut self, kind: i32, grammar: &Grammar) -> TokenClass {
+        while self.known.len() <= kind {
+            self.known.push((grammar.class_of)(self.known.len()));
+        }
+        return self.known[kind];
+    }
+}
+
+/// The names one scope binds, each with the byte offset its binding reaches:
+/// the values', and the types' a name in a type resolves to.
+struct Scope {
+    values: HashMap<String, i32>,
+    types: HashMap<String, i32>,
+}
+
+/// What a first walk gathers: each token's role, and per node whether it is
+/// test code and which scope it opens.
+struct Survey {
+    test_code: List<bool>,
+    node_kinds: List<i32>,
+    node_ends: List<i32>,
+    /// The index in `scopes` of the names a node binds, or -1.
+    scope_of: List<i32>,
+    scopes: List<Scope>,
+    /// Whether a `type_declarations` node has bound its name.
+    named: List<bool>,
+    /// The node whose next child opening is test code, or -2.
+    marks_next: i32,
+    roles: List<Role>,
+    open: List<i32>,
+    previous: i32,
+}
+
+impl Survey {
+    fn new() -> Survey {
+        return Survey {
+            test_code: [],
+            node_kinds: [],
+            node_ends: [],
+            scope_of: [],
+            scopes: [],
+            named: [],
+            marks_next: -2,
+            roles: [],
+            open: [],
+            previous: -1,
+        };
+    }
+
+    fn enter(&mut self, kind: i32, start: i32, end: i32, source: &String, grammar: &Grammar) {
+        let node = self.test_code.len();
+        self.test_code.push(false);
+        self.named.push(false);
+        self.node_kinds.push(kind);
+        self.node_ends.push(end);
+        self.scope_of.push(-1);
+        let parent = self.open.last().unwrap_or(-1);
+        if self.marks_next == parent {
+            self.test_code[node] = true;
+            self.marks_next = -2;
+        }
+        match (grammar.marks_test)(kind, source.slice(start, end)) {
+            _::None => {
+            },
+            _::Itself => self.test_code[node] = true,
+            _::Parent => self.test_code[parent] = true,
+            _::Annotation => {
+                self.test_code[parent] = true;
+                self.marks_next = self.open[self.open.len() - 2];
+            },
+        }
+        self.open.push(node);
+    }
+
+    /// The kind of the `at`th open node, outermost first.
+    fn open_kind(&self, at: i32) -> i32 {
+        return self.node_kinds[self.open[at]];
+    }
+
+    /// Whether an open node from the `from`th in is of one of `kinds`.
+    fn held_by(&self, from: i32, kinds: &List<i32>) -> bool {
+        for let at of from..<self.open.len() {
+            if kinds.contains(&self.open_kind(at)) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /// Whether the `at`th open node binds the name it holds.
+    fn binds_at(&self, at: i32, grammar: &Grammar) -> bool {
+        let kind = self.open_kind(at);
+        if grammar.binds.contains(&kind) || grammar.type_binds.contains(&kind) {
+            return true;
+        }
+        for let pair of &grammar.binds_within {
+            if pair.0 == kind && self.held_by(0, &[pair.1]) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    fn in_test_code(&self) -> bool {
+        for let node of &self.open {
+            if self.test_code[node] {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /// Binds `name` in the scope `node` opens, as far as `reach`.
+    fn bind(&mut self, node: i32, is_type: bool, name: String, reach: i32) {
+        if self.scope_of[node] < 0 {
+            self.scope_of[node] = self.scopes.len();
+            self.scopes.push(Scope {
+                values: HashMap::new(),
+                types: HashMap::new(),
+            });
+        }
+        let scope = self.scope_of[node];
+        if is_type {
+            self.scopes[scope].types.update(name, reach, &|r| r = i32::max(r, reach));
+        } else {
+            self.scopes[scope].values.update(name, reach, &|r| r = i32::max(r, reach));
+        }
+    }
+
+    /// The role of the token of `kind`, which `is_name` says its class makes a
+    /// name, binding it where it is one its holder binds.
+    fn role_of(&mut self, kind: i32, is_name: bool, start: i32, end: i32, source: &String, grammar: &Grammar) -> Role {
+        let preceding = self.previous;
+        self.previous = kind;
+        let depth = self.open.len();
+        if !is_name && !grammar.names.contains(&self.open_kind(depth - 1)) {
+            return Role::NotName;
+        }
+        let mut innermost = depth;
+        while innermost >= 2
+            && grammar.names.contains(&self.open_kind(innermost - 1))
+            && grammar.names.contains(&self.open_kind(innermost - 2)) {
+            innermost -= 1;
+        }
+        let mut declaration = depth - 1;
+        while declaration >= 0 && !grammar.type_declarations.contains(&self.open_kind(declaration)) {
+            declaration -= 1;
+        }
+        if declaration >= 0 && !self.named[self.open[declaration]] {
+            let node = self.open[declaration];
+            self.named[node] = true;
+            self.bind(node, true, source.substr_bytes(start, end), i32::MAX);
+            return Role::Binding;
+        }
+        let holders = innermost - i32::min(innermost, 3);
+        if self.held_by(holders, &grammar.types) {
+            return if grammar.qualifiers.contains(&preceding) { Role::QualifiedType } else { Role::TypeReference };
+        }
+        if grammar.qualifiers.contains(&preceding) || self.held_by(holders, &grammar.fields) {
+            return Role::Member;
+        }
+        if self.held_by(holders, &grammar.declares) {
+            return Role::Declaration;
+        }
+        let mut binder = depth - 1;
+        while binder >= holders && !self.binds_at(binder, &grammar) {
+            binder -= 1;
+        }
+        if binder < holders || self.in_test_code() {
+            return Role::Reference;
+        }
+        let mut at = binder - 1;
+        while at >= 0 && !grammar.scopes.contains(&self.open_kind(at)) {
+            at -= 1;
+        }
+        if at < 0 {
+            return Role::Reference;
+        }
+        let mut reach = i32::MAX;
+        for let k of at + 1..<binder {
+            if grammar.scope_ends.contains(&self.open_kind(k)) {
+                reach = self.node_ends[self.open[k + 1]];
+                break;
+            }
+        }
+        let is_type = grammar.type_binds.contains(&self.open_kind(binder));
+        self.bind(self.open[at], is_type, source.substr_bytes(start, end), reach);
+        return Role::Binding;
+    }
+
+    /// Whether a scope among `in_scope` binds the type `name` at `start`, or
+    /// the value where `or_value` admits one.
+    fn is_bound(&self, in_scope: &List<[i32, i32]>, name: StrSlice, start: i32, or_value: bool) -> bool {
+        for let [_, scope] of &in_scope {
+            if self.scopes[scope].types.get_str(name) matches { Some(reach) && start < reach } {
+                return true;
+            }
+            if or_value && self.scopes[scope].values.get_str(name) matches { Some(reach) && start < reach } {
+                return true;
+            }
+        }
+        return false;
+    }
+}
+
 /// The tree of `source` from its first syntax error, if any, and its parse's
 /// `walk`, which names no grammar's types where the parse does: each token
 /// sorted into its class, each sequence node marked, and test code left out.
@@ -88,163 +308,37 @@ pub fn read(
     path: String,
     source: String,
     error: Option<String>,
-    walk: fn(fn mut(i32, i32, i32), fn mut(), fn mut(i32, i32, i32, i32)),
+    walk: &fn(&mut fn(Event)),
     grammar: &Grammar,
 ) -> Result<Tree, String> {
     if let Some(error) = error {
         return Err(error);
     }
-    let mut classes: List<TokenClass> = [];
-    let mut class_of = |kind: i32| {
-        while classes.len() <= kind {
-            classes.push((grammar.class_of)(classes.len()));
-        }
-        return classes[kind];
-    };
-    let mut test_code: List<bool> = [];
-    let mut node_kinds: List<i32> = [];
-    let mut node_ends: List<i32> = [];
-    let mut scope_of: List<i32> = [];
-    // Each scope's bound names, each with the byte offset its binding reaches:
-    // the values', and the types' a name in a type resolves to.
-    let mut bound_values: List<HashMap<String, i32>> = [];
-    let mut bound_types: List<HashMap<String, i32>> = [];
-    let mut bind = |scope: i32, is_type: bool, start: i32, end: i32, reach: i32| {
-        if scope_of[scope] < 0 {
-            scope_of[scope] = bound_values.len();
-            bound_values.push(HashMap::new());
-            bound_types.push(HashMap::new());
-        }
-        let bound = if is_type { &mut bound_types[scope_of[scope]] } else { &mut bound_values[scope_of[scope]] };
-        bound.update(source.substr_bytes(start, end), reach, |r| *r = i32::max(*r, reach));
-    };
-    // Whether a `type_declarations` node has bound its name.
-    let mut named: List<bool> = [];
-    // The node whose next child opening is test code, or -2.
-    let mut marks_next = -2;
-    let mut roles: List<Role> = [];
-    let mut open: List<i32> = [];
-    let mut previous = -1;
-    walk(
-        |kind, start, end| {
-            let node = test_code.len();
-            test_code.push(false);
-            named.push(false);
-            node_kinds.push(kind);
-            node_ends.push(end);
-            scope_of.push(-1);
-            let parent = open.last().unwrap_or(-1);
-            if marks_next == parent {
-                test_code[node] = true;
-                marks_next = -2;
-            }
-            match (grammar.marks_test)(kind, source.slice(start, end)) {
-                _::None => {
-                },
-                _::Itself => test_code[node] = true,
-                _::Parent => test_code[parent] = true,
-                _::Annotation => {
-                    test_code[parent] = true;
-                    marks_next = open[open.len() - 2];
-                },
-            }
-            open.push(node);
+    let mut classes = Classes { known: [] };
+    let mut survey = Survey::new();
+    walk(&mut |event| match event {
+        Open([kind, start, end]) => survey.enter(kind, start, end, &source, &grammar),
+        _::Close => {
+            survey.open.pop();
         },
-        || {
-            open.pop();
+        Token([kind, start, end]) => {
+            let is_name = classes.of(kind, &grammar) matches { _::Name };
+            let role = survey.role_of(kind, is_name, start, end, &source, &grammar);
+            survey.roles.push(role);
         },
-        |_, kind, start, end| {
-            let preceding = previous;
-            previous = kind;
-            let is_name_rule = |at: i32| grammar.names.contains(&node_kinds[open[at]]);
-            if !is_name_rule(open.len() - 1) && !class_of(kind) matches { _::Name } {
-                roles.push(Role::NotName);
-                return;
-            }
-            let mut innermost = open.len();
-            while innermost >= 2 && is_name_rule(innermost - 1) && is_name_rule(innermost - 2) {
-                innermost -= 1;
-            }
-            let mut declaration = open.len() - 1;
-            while declaration >= 0 && !grammar.type_declarations.contains(&node_kinds[open[declaration]]) {
-                declaration -= 1;
-            }
-            if declaration >= 0 && !named[open[declaration]] {
-                named[open[declaration]] = true;
-                bind(open[declaration], true, start, end, i32::MAX);
-                roles.push(Role::Binding);
-                return;
-            }
-            let holders = innermost - i32::min(innermost, 3);
-            let held_by = |kinds: &List<i32>| (holders..<open.len())
-                .into_iter()
-                .any(|at| kinds.contains(&node_kinds[open[at]]));
-            if held_by(&grammar.types) {
-                roles.push(if grammar.qualifiers.contains(&preceding) {
-                    Role::QualifiedType;
-                } else {
-                    Role::TypeReference;
-                });
-                return;
-            }
-            if grammar.qualifiers.contains(&preceding) || held_by(&grammar.fields) {
-                roles.push(Role::Member);
-                return;
-            }
-            if held_by(&grammar.declares) {
-                roles.push(Role::Declaration);
-                return;
-            }
-            let binds_at = |at: i32| {
-                let node_kind = node_kinds[open[at]];
-                return grammar.binds.contains(&node_kind)
-                    || grammar.type_binds.contains(&node_kind)
-                    || grammar.binds_within
-                        .iter_ref()
-                        .any(|pair| pair.0 == node_kind && open.iter_ref().any(|n| node_kinds[*n] == pair.1));
-            };
-            let mut binder = open.len() - 1;
-            while binder >= holders && !binds_at(binder) {
-                binder -= 1;
-            }
-            if binder < holders || open.iter_ref().any(|n| test_code[*n]) {
-                roles.push(Role::Reference);
-                return;
-            }
-            let mut at = binder - 1;
-            while at >= 0 && !grammar.scopes.contains(&node_kinds[open[at]]) {
-                at -= 1;
-            }
-            if at < 0 {
-                roles.push(Role::Reference);
-                return;
-            }
-            let mut reach = i32::MAX;
-            for let k of at + 1..<binder {
-                if grammar.scope_ends.contains(&node_kinds[open[k]]) {
-                    reach = node_ends[open[k + 1]];
-                    break;
-                }
-            }
-            bind(open[at], grammar.type_binds.contains(&node_kinds[open[binder]]), start, end, reach);
-            roles.push(Role::Binding);
-        },
-    );
-    let mut tree = Tree::with_capacity(path, source, test_code.len() * 2 + roles.len());
+    });
+    let mut tree = Tree::with_capacity(path, source, survey.test_code.len() * 2 + survey.roles.len());
     let mut node = -1;
     let mut depth = 0;
     let mut skip_until = -1;
     let mut token = -1;
+    // Each enclosing scope: the depth of its node, and its index in the survey.
     let mut in_scope: List<[i32, i32]> = [];
-    let is_bound = |bound: &List<HashMap<String, i32>>, start: i32, end: i32| {
-        let name = tree.source.as_str_slice().slice(start, end);
-        return in_scope.iter_ref().any(|s| bound[s.1].get_str(name) matches { Some(reach) && start < reach });
-    };
-    walk(
-        |kind, start, end| {
+    walk(&mut |event| match event {
+        Open([kind, start, end]) => {
             node += 1;
             depth += 1;
-            if skip_until < 0 && test_code[node] {
+            if skip_until < 0 && survey.test_code[node] {
                 skip_until = depth;
             }
             if skip_until < 0 {
@@ -252,12 +346,12 @@ pub fn read(
                 if kind == grammar.sequence {
                     tree.mark_sequence();
                 }
-                if scope_of[node] >= 0 {
-                    in_scope.push([depth, scope_of[node]]);
+                if survey.scope_of[node] >= 0 {
+                    in_scope.push([depth, survey.scope_of[node]]);
                 }
             }
         },
-        || {
+        _::Close => {
             if skip_until < 0 {
                 tree.close();
                 if in_scope.last() matches { Some([d, _]) && d == depth } {
@@ -268,25 +362,29 @@ pub fn read(
             }
             depth -= 1;
         },
-        |_, kind, start, end| {
+        Token([kind, start, end]) => {
             token += 1;
-            if skip_until >= 0 {
-                return;
+            if skip_until < 0 {
+                let name = source.slice(start, end);
+                let class = match survey.roles[token] {
+                    _::NotName => classes.of(kind, &grammar),
+                    _::Member => TokenClass::Spelled,
+                    _::Declaration | _::Binding => TokenClass::Name,
+                    _::Reference => if survey.is_bound(&in_scope, name, start, true) {
+                        TokenClass::Name;
+                    } else {
+                        TokenClass::Spelled;
+                    },
+                    _::TypeReference => if survey.is_bound(&in_scope, name, start, false) {
+                        TokenClass::Name;
+                    } else {
+                        TokenClass::Type;
+                    },
+                    _::QualifiedType => TokenClass::Type,
+                };
+                tree.token(kind, class, start, end);
             }
-            let class = match roles[token] {
-                _::NotName => class_of(kind),
-                _::Member => TokenClass::Spelled,
-                _::Declaration | _::Binding => TokenClass::Name,
-                _::Reference => if is_bound(&bound_values, start, end) || is_bound(&bound_types, start, end) {
-                    TokenClass::Name;
-                } else {
-                    TokenClass::Spelled;
-                },
-                _::TypeReference => if is_bound(&bound_types, start, end) { TokenClass::Name } else { TokenClass::Type },
-                _::QualifiedType => TokenClass::Type,
-            };
-            tree.token(kind, class, start, end);
         },
-    );
+    });
     return Ok(tree);
 }
